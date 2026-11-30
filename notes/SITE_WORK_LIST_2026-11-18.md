@@ -721,3 +721,14 @@ Planosphere
       sibling sites' feedback files (same host; find them like update_sites.sh finds checkouts, or a `linked_sites`
       setting); (b) the daily email in notes/EMAIL_ALERTS_PLAN.md item 14, covering all 3 sites in one email;
       (c) a browser/phone push. Suggest (a) now, (b) when the email work is built. **S-M**
+- [ ] **For compute (Sofia 11-30): Nvec crosswalk -- split `jgi_nemve1_v1` into one source per ID type.** The new
+      organisms/Nematostella_vectensis/crosswalk.sqlite (built 11-30, hub RS_101) puts four kinds of Nemve1 ID
+      (JGI v1.0, Putnam et al. 2007, https://doi.org/10.1126/science.1139158) under one source, 135,677 IDs:
+      `NEMVEDRAFT_v1g…` (GenBank locus tag, 80,248 rows), `JGI_V11_…` (JGI protein id, 20,258), `EDO…` (GenBank
+      protein, 19,481), `v1g…` (short JGI/StellaBase name, 19,474). Admin -> Rosetta Stone allows one name + link
+      per source, so today it is Plain text. Split, each gets its own row: EDO -> https://www.ncbi.nlm.nih.gov/protein/{id},
+      NEMVEDRAFT -> https://www.ncbi.nlm.nih.gov/gene/?term={id} (both checked 200 on 11-30); JGI_V11 + v1g stay plain
+      (genome.jgi.doe.gov Nemve1 portal answers 503; MycoCosm untestable behind a bot check). After the new file
+      lands: name/link the new rows on Admin -> Rosetta Stone (the old jgi_nemve1_v1 display entry is then unused).
+      Sofia 11-30: left combined for now (named on Admin -> Rosetta Stone, Plain text) -- better than not having them;
+      not urgent. **S**
