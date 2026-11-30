@@ -92,6 +92,12 @@ that stops matching gives no error, it just stops protecting.**
       `location = /robots.txt` at it. The repo's robots.txt stays the one source of the rules.
       Until then, `/cuttingclass/` on simrbase-dev has no robots rules at all (harmless while that
       name only resolves inside Stowers).
+- [ ] **/favicon.ico** — also belongs to a HOST. With no rule it falls to `error_page 404` and runs
+      `tools/not_found.php`: ~3,700 PHP runs a day across the 3 hosts (2026-11-30; the Claude
+      desktop app asks for it nonstop). Next to the host's robots line:
+      `location = /favicon.ico { rewrite ^ /images/favicon.jpeg last; }` — the path is that site's
+      Site Configuration favicon (planosphere: `/images/favicon.png`). Change it there if the
+      site's icon file is renamed.
 - [ ] **Turnstile human check — turn it ON for cuttingclass at launch** (built, off).
       Cloudflare dashboard → Turnstile → a NEW widget for cuttingclass (its own keys; simrbase
       keeps its own). Hostnames: `cuttingclass.stowers.org` (+ `simrbase-dev.stowers.org` only
