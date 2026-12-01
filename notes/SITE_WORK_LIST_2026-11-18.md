@@ -732,3 +732,19 @@ Planosphere
       lands: name/link the new rows on Admin -> Rosetta Stone (the old jgi_nemve1_v1 display entry is then unused).
       Sofia 11-30: left combined for now (named on Admin -> Rosetta Stone, Plain text) -- better than not having them;
       not urgent. **S**
+- [ ] **Finish the security update skipped on 11-30.** `dnf update --security` failed: Red Hat published
+      `python-unversioned-command-3.9.25-17` (AppStream) before the matching `python3-3.9.25-17` (BaseOS), so
+      Sofia ran it with `--exclude=python-unversioned-command`. Retry the plain `sudo dnf update --security` around
+      12-02, then `sudo systemctl start moop-security-report.service`. Not used by MOOP. Kernel 741.28.1 installed + rebooted 11-30. **S**
+- [ ] **Old `genomes.stowers.org` addresses are reaching this server and getting 404s (nginx log, 11-30).** They land
+      on the catch-all `server_name _` block: `/analysis/133`, `/analysis/201`, `/search/genes?…`, `/sealamprey`,
+      `/starletseaanemone`, `/files/pub/lamprey/Pmar/genomes/gPmar100/…`. Mostly crawlers (Bing, Google, Baidu), but
+      one has a genomes.stowers.org referrer, so people still follow these links. Decide: redirect to the matching
+      MOOP pages (organism pages for sea lamprey / starlet sea anemone, Downloads for `/files/pub/…`), or let them
+      404. Same `legacy_redirects.json` approach as simrbase. **TALK, then M**
+- [ ] **Old Planosphere GBrowse links 404 (nginx log, 11-30):** `/cgi-bin/gbrowse_details/smed_mysql?name=mk4.…`.
+      Could redirect to the gene page (or the crosswalk) for the `mk4.` id. This depends on the mk4/TCS ids being in
+      the crosswalk (see the HELD "old SIMRbase links" news item). **S once ids are in**
+- [ ] **No `apple-touch-icon.png` on simrbase (nginx log, 11-30):** an iPhone/iPad asked for it twice. Add a 180x180
+      icon (or point it at the site logo) with a server-block rule like the favicon one. Check planosphere and
+      cuttingclass too. **S**
