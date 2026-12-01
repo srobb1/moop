@@ -748,3 +748,17 @@ Planosphere
 - [ ] **No `apple-touch-icon.png` on simrbase (nginx log, 11-30):** an iPhone/iPad asked for it twice. Add a 180x180
       icon (or point it at the site logo) with a server-block rule like the favicon one. Check planosphere and
       cuttingclass too. **S**
+- [x] DONE 12-01 (round trip tested: same link back, Preview runs; partial gene sets; unavailable-data line). **⭐ DO FIRST 12-01 (Sofia): MOOPmart "Copy link to this search".** A button in Step 4 that copies a link
+      holding the whole search (organisms / gene sets, Step 2 filters, Step 3 format + columns + annotation
+      columns), so Sofia can send it and the person clicks Preview and Download. Opening such a link shows the
+      amber "filled in from the link -- change anything, then press Preview" note (today only GO/KEGG links get
+      it), and says if some of the linked data is not available to that visitor (e.g. needs a login). **M**
+- [x] DONE 12-01. **Gene set page: "Gene table" download (Sofia 12-01).** Purple chip in the Downloads row, POSTs to
+      the MOOPmart exporter with every column, one row per transcript (schMedA2h1: 104,144 rows = its transcripts).
+      The exporter no longer adds three empty annotation columns when no annotations are chosen -- the preview never
+      showed them, so download and preview now match.
+      Also: one row per GENE when mRNA ID AND Protein ID are unticked and no annotation columns are chosen
+      (moopmartGeneRowsOnly, preview + download; count line then says "N genes"). Only one of them unticked, or any
+      annotation column = one row per transcript. Tested all 4 cases: preview and download columns + rows match.
+- [ ] **Gene-list download file name (12-01):** it is `moopmart_<Organism>_tsv_<date>.tsv` -- does not name the gene
+      set. Let the exporter take a name hint (e.g. `<gene set>_gene_ids_names`). **S**
