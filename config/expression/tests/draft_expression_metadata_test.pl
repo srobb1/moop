@@ -15,7 +15,7 @@ use JSON::PP;
 # label because labels followed a list's order instead of the reads. The fixture reproduces that
 # shift (track 1 holds ctrl-2's reads but the sheet calls it ctrl-1) and pins the fix.
 
-my $script = shift // "$FindBin::Bin/../analysis_parsers/draft_expression_metadata.pl";
+my $script = shift // "$FindBin::Bin/../draft_expression_metadata.pl";
 my ($passed, $failed) = (0, 0);
 sub check {
   my ($ok, $what, $detail) = @_;
@@ -76,6 +76,13 @@ sub run_drafter {
   check($? == 0, "drafter runs: @args", $output);
   return $output;
 }
+sub run_drafter_fails {
+  my (@args) = @_;
+  my $command = join(' ', 'perl', $script, @args, '2>&1');
+  my $output = `$command`;
+  check($? != 0, "drafter refuses: @args", $output);
+  return $output;
+}
 
 # ---- in-house project PROJX: reads in alphabetical index order, the sheet labels shifted
 my $raw = "$dir/raw/PROJX/FLOWCELL";
@@ -108,8 +115,17 @@ write_file("$dir/master.txt",
   . "## Project: PROJX\n## Source: Lab X\n## Summary: knockdown in planula\n## Citaion: PMID:123\n"
   . "## Experiment: A knockdown experiment\n$raw/n_1_AAA.fastq.gz\n");
 
+## default --names sheet: the shifted sheet is refused, nothing written
+my $refused = run_drafter_fails('--project PROJX', "--alignments $dir/alignments", "--sheet $dir/sheet.tsv",
+                                "--out $dir/out_shift");
+check(scalar($refused =~ /LABEL SHIFT/), 'a label shift stops the default (sheet) run', $refused);
+check(scalar($refused =~ /PROJX\.1: the reads are 'ctrl-2'/) && scalar($refused =~ /PROJX\.3: the reads are 'ctrl-1'/),
+      'both shifted samples are named', $refused);
+check(!-e "$dir/out_shift/samples.tsv", 'nothing is written when a shift is found');
+
+## --names core: the reads' names (the rule before 2026-12-02)
 run_drafter('--project PROJX', "--alignments $dir/alignments", "--sheet $dir/sheet.tsv",
-            "--master $dir/master.txt", "--out $dir/out_x");
+            "--master $dir/master.txt", "--out $dir/out_x", '--names core');
 my @samples = read_tsv("$dir/out_x/samples.tsv");
 my $ids = sample_ids(@samples);
 check($ids eq 'PROJX.3 PROJX.1 PROJX.2', 'RNA samples only, ctrl group first (its describing row comes first), replicates in order', $ids);
@@ -144,7 +160,7 @@ check(read_file("$dir/out_x/experiment.json") =~ /^\{\n  "label"/, 'experiment.j
 
 ## a person's edits are never overwritten
 write_file("$dir/out_x/samples.tsv", "edited by hand\n");
-my $output = run_drafter('--project PROJX', "--alignments $dir/alignments", "--sheet $dir/sheet.tsv", "--out $dir/out_x");
+my $output = run_drafter('--project PROJX', "--alignments $dir/alignments", "--sheet $dir/sheet.tsv", "--out $dir/out_x", '--names core');
 check(read_file("$dir/out_x/samples.tsv") eq "edited by hand\n", 'an existing samples.tsv is left alone');
 check(scalar($output =~ /nothing new/), 'and the run says so', $output);
 
@@ -167,6 +183,44 @@ check(($public[0]{biosample} // '') eq 'SAMN2' && ($public[0]{run_accession} // 
 my $public_experiment = decode_json(read_file("$dir/out_p/experiment.json"));
 check($public_experiment->{project_accession} eq 'PRJNA1', 'a BioProject id is the project accession');
 check($public_experiment->{access_level} eq 'COLLABORATOR', 'no sheet: access defaults to COLLABORATOR', $public_experiment->{access_level});
+
+# ---- in-house project PROJY: the sheet CORRECTS the core (MOLNG-1180 31/32/38, 2026-12-02), new columns
+my $raw_y = "$dir/raw/PROJY/FC";
+star_log(21, "$raw_y/s_2_1_AAA.fastq.gz", "$raw_y/s_3_1_AAA.fastq.gz");   # core: FemaleMesentery_MM1
+star_log(22, "$raw_y/s_2_1_CCC.fastq.gz", "$raw_y/s_3_1_CCC.fastq.gz");   # core: FemaleMesentery_FM1
+star_log(23, "$raw_y/s_2_1_GGG.fastq.gz");                                # not in the core report
+write_file("$raw_y/Sample_Report.csv",
+  "output,order,sample name\n"
+  . "s_2_1_AAA.fastq.gz,PROJY,FemaleMesentery_MM1\ns_3_1_AAA.fastq.gz,PROJY,FemaleMesentery_MM1\n"
+  . "s_2_1_CCC.fastq.gz,PROJY,FemaleMesentery_FM1\ns_3_1_CCC.fastq.gz,PROJY,FemaleMesentery_FM1\n");
+write_file("$dir/sheet_y.tsv",
+  join("\t", qw(TRACK_ID NAME technique stage sex time_point treatment tissue ACCESS bioproject NGS_file)) . "\n"
+  . join("\t", 'PROJY.21.pos.bw', 'MaleMesentery_MM1.pos', 'RNASeq', 'adult', 'male', '', '', 'mesentery', 'PUBLIC', 'PRJNA9', 'everything, pasted') . "\n"
+  . join("\t", 'PROJY.22.pos.bw', 'FemaleMesentery_FM1.pos', 'RNASeq', 'adult', 'female', '72 hpf', 'shRNA x', 'mesentery', 'PUBLIC', 'PRJNA9', '') . "\n"
+  . join("\t", 'PROJY.23.pos.bw', 'Whole_1.pos', 'RNASeq', 'adult', '', '', '', '', 'PUBLIC', 'PRJNA9', '') . "\n");
+run_drafter('--project PROJY', "--alignments $dir/alignments", "--sheet $dir/sheet_y.tsv", "--out $dir/out_y");
+my %y;
+foreach my $sample (read_tsv("$dir/out_y/samples.tsv")) {
+  $y{ $sample->{sample_id} } = $sample;
+}
+check(($y{'PROJY.21'}{name} // '') eq 'MaleMesentery_MM1' && ($y{'PROJY.21'}{name_source} // '') eq 'sheet',
+      "a corrected sheet name wins over the core's", "$y{'PROJY.21'}{name} / $y{'PROJY.21'}{name_source}");
+check(($y{'PROJY.21'}{core_name} // '') eq 'FemaleMesentery_MM1', "the core's name is kept beside it", $y{'PROJY.21'}{core_name});
+check(($y{'PROJY.21'}{sex} // '') eq 'male' && ($y{'PROJY.21'}{stage} // '') eq 'adult',
+      'sex and stage from the renamed sheet columns', "$y{'PROJY.21'}{sex} / $y{'PROJY.21'}{stage}");
+check(($y{'PROJY.22'}{time} // '') eq '72 hpf' && ($y{'PROJY.22'}{treatment} // '') eq 'shRNA x',
+      'time_point -> time, treatment kept', "$y{'PROJY.22'}{time} / $y{'PROJY.22'}{treatment}");
+check(($y{'PROJY.23'}{name} // '') eq 'Whole_1', 'a sample the core report does not list keeps its sheet name');
+my %y_checks;
+foreach my $entry (read_tsv("$dir/out_y/review.tsv")) {
+  $y_checks{"$entry->{sample_id} $entry->{check}"} = 1;
+}
+check($y_checks{'PROJY.21 core_name_differs'}, 'the correction is listed for review');
+check(!$y_checks{'PROJY.22 core_name_differs'}, 'an agreeing name is not listed');
+check($y_checks{'PROJY.23 name_from_sheet_only'}, 'an unchecked name is listed');
+check($y_checks{'PROJY.21 sheet_fastq_differs'}, 'a pasted NGS_file cell is listed, not trusted');
+my $experiment_y = decode_json(read_file("$dir/out_y/experiment.json"));
+check($experiment_y->{project_accession} eq 'PRJNA9', 'project accession from the sheet bioproject column', $experiment_y->{project_accession});
 
 print "$passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

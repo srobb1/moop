@@ -3,6 +3,7 @@
 #
 #   draft_expression_metadata.pl --project <ID> --alignments <dir> --out <dir>
 #       [--sheet <tracks.tsv>] [--master <MASTER_DATA_DESCRIPTION.txt>] [--ena <ena.tsv>]
+#       [--names sheet|core]
 #
 #   --project     MOLNG-2127, PRJNA189768, ... (a path component of the project's FASTQs)
 #   --alignments  STAR output, one folder per sample: <dir>/<N>/<N>.Log.out
@@ -11,20 +12,31 @@
 #   --ena         ENA read_run report for a public project, fetched beforehand (this host's Perl
 #                 has no HTTPS):
 #                   curl -s 'https://www.ebi.ac.uk/ena/portal/api/filereport?accession=<PRJNA>&result=read_run&fields=run_accession,sample_accession,sample_title,study_title,library_strategy&format=tsv' > ena.tsv
+#   --names       where a sample's name comes from (default sheet; see below)
 #
 # The contract is notes/EXPRESSION_BUNDLE_SPEC.md (samples.tsv, experiment.json). This writes a
 # DRAFT: group labels, display order and the experiment label are a person's decisions.
 #
-# WHO A SAMPLE IS comes from the reads STAR aligned, never from the order of a list. Measured
-# 2026-10-21 on the Nvec work dir: in MOLNG-1901 and MOLNG-2127, 22 of 24 samples carried another
-# sample's label, because sample N's reads were the FASTQs in alphabetical order while its label
-# followed the sequencing core's report order. So each sample's name is looked up from its own
-# FASTQs (the readFilesIn line of <N>.Log.out):
+# WHO A SAMPLE IS is checked against the reads STAR aligned, never taken from the order of a list.
+# Measured 2026-10-21 on the Nvec work dir: in MOLNG-1901 and MOLNG-2127, 22 of 24 samples carried
+# another sample's label, because sample N's reads were the FASTQs in alphabetical order while its
+# label followed the sequencing core's report order. Each sample's reads (the readFilesIn line of
+# <N>.Log.out) are named by:
 #   1. in-house runs: the core's Sample_Report.csv beside the FASTQs (file -> sample name);
-#   2. public runs:   the ENA report, by the SRR/ERR/DRR accession in the FASTQ name;
-#   3. otherwise:     the sheet's NAME, marked unverified in review.tsv.
-# The sheet supplies descriptive fields (stage, tissue, condition, biosample, track files), and
-# every place it disagrees with the reads is listed in review.tsv.
+#   2. public runs:   the ENA report, by the SRR/ERR/DRR accession in the FASTQ name.
+#
+# --names sheet (default, since the user corrected the sheet, 2026-12-02): the sheet's NAME is the
+#   name; it is curated and can be more right than the core (MOLNG-1180 31/32/38: the core says
+#   FemaleMesentery_MM*, the expression data say male, the sheet says MaleMesentery). Every sample
+#   whose core name differs is listed in review.tsv (core_name_differs). A LABEL SHIFT -- the core's
+#   name for these reads is the sheet's name of ANOTHER sample of the project -- stops the run: that
+#   is the 2026-10-21 pattern, not a correction. A sample with no sheet name falls back to 1., 2.
+# --names core: the reads' name (1., 2.) wins, else the sheet's, marked unverified (the old rule).
+#   Use it for a sheet that has not been checked against the reads.
+# The sheet's NGS_file column is compared but never trusted (2026-12-02: MOLNG-1180.29's cell holds
+# the whole project's file list, other rows are blank).
+# The sheet supplies descriptive fields (stage, tissue, condition, sex, time, treatment, biosample,
+# track files), and every place it disagrees with the reads is listed in review.tsv.
 #
 # Writes into --out:
 #   samples.tsv      only if absent (it is meant to be edited by hand)
@@ -38,6 +50,7 @@ use warnings;
 use JSON::PP;
 use Getopt::Long;
 use File::Basename qw(basename dirname);
+use File::Path qw(make_path);
 
 ## MASTER_DATA_DESCRIPTION.txt keys as typed there -> the key read here
 my %MASTER_KEY_ALIASES = (
@@ -55,8 +68,10 @@ my $RUN_ACCESSION = qr/^([SED]RR\d+)/;
 ## "poly-A Stranded RNA-Seq", ...); ChIP-seq, ATAC-seq and the rest are left out of the bundle
 my $RNA_ASSAY = qr/^(?!.*chip).*rna.?seq/i;
 ## samples.tsv columns, in order; the spec's first, then extra ones the site keeps but never reads
-my @SAMPLE_COLUMNS = qw(sample_id group replicate stage tissue condition run_accession biosample track_keys
-                        name name_source technique sheet_name aligned_fastq);
+my @SAMPLE_COLUMNS = qw(sample_id group replicate stage tissue condition sex time treatment run_accession
+                        biosample track_keys name name_source core_name technique sheet_name aligned_fastq);
+## where a sample's name comes from (--names)
+my %NAME_SOURCES = (sheet => 1, core => 1);
 ## experiment.json keys, in the spec's order
 my @EXPERIMENT_KEYS = qw(label summary lab citation project_accession assay access_level detect_threshold contact);
 ## a sample with no replicate number sorts after its numbered replicates; one with no sheet row
@@ -66,10 +81,12 @@ my $NOT_IN_SHEET = 1e9;
 
 sub main {
   my %opt;
-  GetOptions(\%opt, 'project=s', 'alignments=s', 'out=s', 'sheet=s', 'master=s', 'ena=s')
+  GetOptions(\%opt, 'project=s', 'alignments=s', 'out=s', 'sheet=s', 'master=s', 'ena=s', 'names=s')
     or die usage();
   die usage() unless $opt{project} && $opt{alignments} && $opt{out};
   my $project = $opt{project};
+  my $names_from = $opt{names} // 'sheet';
+  die "--names must be sheet or core\n" unless $NAME_SOURCES{$names_from};
 
   my @samples = star_samples($opt{alignments}, $project);
   die "No STAR sample under $opt{alignments} has FASTQs with '/$project/' in their path\n" unless @samples;
@@ -78,11 +95,11 @@ sub main {
   my $master = $opt{master} ? read_master($opt{master}, $project) : {};
   my $ena    = $opt{ena}    ? read_ena($opt{ena})                 : {};
 
-  my @review;
+  my (@review, @shifts);
   my %report_cache;
   my @rna_samples;
   foreach my $sample (@samples) {
-    name_sample($sample, $project, $sheet, $ena, \%report_cache, \@review);
+    name_sample($sample, $project, $sheet, $ena, \%report_cache, \@review, $names_from, \@shifts);
     my $assay = assay_of($sample, $ena);
     if ($assay eq '' || $assay =~ $RNA_ASSAY) {
       push @rna_samples, $sample;
@@ -91,12 +108,22 @@ sub main {
                      'not an RNA-seq library, so not part of the expression bundle'];
     }
   }
+  if (@shifts) {
+    my $listed = '';
+    foreach my $shift (@shifts) {
+      $listed .= "  $shift\n";
+    }
+    die "$project: LABEL SHIFT -- the sheet gives these reads another sample's name. Nothing written.\n"
+      . $listed
+      . "Fix the sheet (who each track's reads are: <N>.Log.out readFilesIn -> Sample_Report.csv), or\n"
+      . "rerun with --names core to name every sample from its reads.\n";
+  }
   die "No RNA-seq sample in $project\n" unless @rna_samples;
 
   my @ordered = display_order(\@rna_samples);
   my $experiment = draft_experiment($project, $master, $ena, $sheet, \@ordered, \@review);
 
-  -d $opt{out} or mkdir $opt{out} or die "Cannot create $opt{out}: $!\n";
+  -d $opt{out} or make_path($opt{out}) or die "Cannot create $opt{out}: $!\n";
   my @written;
   push @written, 'samples.tsv'     if write_if_absent("$opt{out}/samples.tsv", samples_tsv(\@ordered));
   push @written, 'experiment.json' if write_if_absent("$opt{out}/experiment.json", experiment_json($experiment));
@@ -130,12 +157,12 @@ sub assay_of {
 
 sub usage {
   return "Usage: $0 --project <ID> --alignments <STAR dir> --out <dir> [--sheet tracks.tsv] "
-       . "[--master MASTER_DATA_DESCRIPTION.txt] [--ena ena.tsv]\n";
+       . "[--master MASTER_DATA_DESCRIPTION.txt] [--ena ena.tsv] [--names sheet|core]\n";
 }
 
-## Name one sample from its own reads, fill its sheet fields, and record every disagreement.
+## Name one sample (--names), fill its sheet fields, and record every disagreement with its reads.
 sub name_sample {
-  my ($sample, $project, $sheet, $ena, $report_cache, $review) = @_;
+  my ($sample, $project, $sheet, $ena, $report_cache, $review, $names_from, $shifts) = @_;
   my $n  = $sample->{n};
   my $id = "$project.$n";
   $sample->{sample_id} = $id;
@@ -164,7 +191,28 @@ sub name_sample {
                     "this sample's FASTQs have different names in Sample_Report.csv"];
   }
   my $ena_record = (keys %runs == 1) ? $ena->{ $sample->{run_accession} } : undef;
-  if (@core_names == 1) {
+  my $reads_name = @core_names == 1 ? $core_names[0] : $ena_record ? ena_name($ena_record) : undef;
+  $sample->{core_name} = $reads_name // '';
+  my $sheet_name = $row ? strip_strand($row->{NAME}) : '';
+  if ($names_from eq 'sheet' && $sheet_name ne '') {
+    $sample->{name}        = $sheet_name;
+    $sample->{name_source} = 'sheet';
+    $sample->{biosample}   = $ena_record->{sample_accession} // '' if $ena_record;
+    if (!defined $reads_name) {
+      push @$review, [$id, 'name_from_sheet_only', '', $sheet_name,
+                      'no core report or ENA record for these reads: the name is not checked against the reads'];
+    } elsif ($reads_name ne $sheet_name) {
+      my $other = $sheet->{by_name}{$reads_name};
+      if (defined $other && $other ne $n) {
+        push @$shifts, "$id: the reads are '$reads_name' (" . (@core_names == 1 ? 'core report' : 'ENA')
+                     . "), which the sheet gives to $project.$other; the sheet calls $id '$sheet_name'";
+      } else {
+        push @$review, [$id, 'core_name_differs', $reads_name, $sheet_name,
+                        "the sheet's name is used; the " . (@core_names == 1 ? 'core report' : 'ENA record')
+                        . ' names these reads otherwise and no other sample of the project has that name'];
+      }
+    }
+  } elsif (@core_names == 1) {
     $sample->{name}        = $core_names[0];
     $sample->{name_source} = 'core_report';
   } elsif ($ena_record) {
@@ -201,9 +249,14 @@ sub name_sample {
     $sample->{sheet_position} = $sheet->{order}{$described_by};
   }
   if ($row) {
-    $sample->{stage}      = $row->{'developmental-stage'};
+    ## the sheet's columns were renamed in 2026 (developmental-stage -> stage, + sex, time_point,
+    ## treatment); either spelling is read
+    $sample->{stage}      = $row->{stage} || $row->{'developmental-stage'} || '';
     $sample->{tissue}     = $row->{tissue};
     $sample->{condition}  = $row->{condition};
+    $sample->{sex}        = $row->{sex} // '';
+    $sample->{time}       = $row->{time_point} // '';
+    $sample->{treatment}  = $row->{treatment} // '';
     $sample->{technique}  = $row->{technique};
     $sample->{biosample}  ||= $row->{biosample};
   }
@@ -460,7 +513,8 @@ sub draft_experiment {
   my $short    = $master->{summary} || sheet_consensus($sheet, $samples, 'summary') || $summary || $project;
   my $citation = $master->{citation} || sheet_consensus($sheet, $samples, 'citation');
   $citation = '' if $citation =~ /^\?+$/;
-  my $bioproject = $master->{bioproject} || ($project =~ /^PRJ[A-Z]{2}\d+$/ ? $project : '');
+  my $bioproject = $master->{bioproject} || sheet_consensus($sheet, $samples, 'bioproject')
+                   || ($project =~ /^PRJ[A-Z]{2}\d+$/ ? $project : '');
   my $access = sheet_consensus($sheet, $samples, 'ACCESS');
   if (!$ACCESS_LEVELS{$access}) {
     push @$review, ['', 'access_level', '', $access,
