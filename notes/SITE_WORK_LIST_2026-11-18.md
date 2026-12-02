@@ -239,8 +239,11 @@ Planosphere
 - Adding features.
 
 ## Inbox — new items go here
+- [ ] **Galaxy results endpoint has no login check (input audit 12-02).** api/galaxy/results.php reads any job/dataset of
+      the shared Galaxy account for anyone and `timeout` (default 3600) can hold a php-fpm worker an hour. Dormant: no
+      Galaxy api_key is configured. Before Galaxy is switched on: require login, tie job ids to the session, cap timeout. **S**
 - [ ] **⭐ DO FIRST next session (Sofia 11-25, likely Mon 11-30) — three items:**
-      1. **New-message alerts across the 3 sites** — the item further down this Inbox ("Know when any of the 3 sites
+      1. DONE 12-02 (Admin -> All Sites, admin/all_sites.php + lib/site_fleet.php; dashboard line when another site needs attention). **New-message alerts across the 3 sites** — the item further down this Inbox ("Know when any of the 3 sites
          has new messages"); suggested start: unread counts for Planosphere + Cutting Class on simrbase's dashboard.
       2. DONE 12-02. **System Monitor: give the Not found page its own tile.** It is outside the human check on purpose (old links
          from papers), so it lands in "Anonymous, unchecked" and pulls Cutting Class's "turned away" down (77-82% on
@@ -715,7 +718,7 @@ Planosphere
         (retrieve_selected_sequences.php takes one); the invented `'v1'` gene set at ~48 sites (see ASSEMBLY_WITHOUT_GENE_SET_PLAN).
       - Pipeline, for compute (PIPELINE_CHECKS_FROM_WEB_2026-10-21): §2 gene-less gene sets missing from active_genesets.tsv,
         §4 unnamed genes "named" by their transcript ID -- both marked "decide"; check whether naming v2 settled §4.
-- [ ] **Know when any of the 3 sites has new messages (Sofia 11-25).** Sofia checks simrbase daily, not Planosphere or
+- [x] DONE 12-02 as option (a), widened to every alert: Admin -> All Sites. **Know when any of the 3 sites has new messages (Sofia 11-25).** Sofia checks simrbase daily, not Planosphere or
       Cutting Class, so feedback there can sit unseen (none sent yet on either, as of 11-25). Each site keeps its own
       feedback.json beside its users file (lib/feedback.php, moop_feedback_new_count()). Options, cheapest first:
       (a) simrbase admin dashboard/navbar shows "New messages: Planosphere 2, Cutting Class 1" with links -- read the
