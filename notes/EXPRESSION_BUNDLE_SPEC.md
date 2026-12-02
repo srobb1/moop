@@ -141,7 +141,7 @@ PRJNA189768.76	early blastula (7 hpf)	1	embryo, 7hpf early blastula	SRR765898	PR
 ```
 
 - `label` (required) — the experiment's name on the page.
-- `access_level` (required) — `PUBLIC`, `COLLABORATOR`, `IP_IN_RANGE` or `ADMIN`. Only ever narrows
+- `access_level` (recommended; missing or misspelled = ADMIN only) — `PUBLIC`, `COLLABORATOR`, `IP_IN_RANGE` or `ADMIN`. Only ever narrows
   who sees it; the reader must already have access to the gene set. A misspelling fails closed (ADMIN only).
   This is the experiment's DEFAULT: an admin's setting in `metadata/access_rules.json` (key
   `expression:{organism}/{assembly}/{gene_set}/{experiment}`, `notes/PERMISSIONS_PLAN.md`) replaces it.
@@ -201,11 +201,15 @@ like `organism_assembly_groups.json`):
   override that still carries `access_level` makes that experiment admins-only until it is moved there.
 - The bundle's value is the default; the override wins. The bundle is never modified on the web server.
 - Future (user, 2026-10-09): an admin helper page edits this file, like the other admin JSON editors.
-- An override whose experiment no longer exists is reported by `check_expression.php`, not silently kept.
+- An override whose experiment no longer exists should be reported on the web side (the compute checker cannot see
+  this file).
 
 ## What the web server does
 
 - **Reads** the files on each gene page (and in the tool). Writes nothing.
 - **Skips and logs** any experiment it cannot read — a half-copied folder never breaks a gene page.
-- `php scripts/check_expression.php Nematostella_vectensis` — read-only check after a copy: id match
-  rate against the gene set, samples ↔ columns, sorting, numbers, required fields. Changes nothing.
+- **Checked before shipping, on the compute side** (decided 2026-12-02): `config/expression/check_expression_bundle.pl`
+  applies the rules the site's code enforces (`notes/EXPRESSION_CHECKER_FROM_WEB_2026-12-02.md`): gene ids against
+  the gene set, samples ↔ columns, header, values, duplicates, access_level, TPM sums. `make_bundle.sh` runs it after
+  counting; `copy2moop_v2.sh` runs it on each bundle and does not send one with errors. (`check_expression.php`
+  was planned for the web server and never built.)

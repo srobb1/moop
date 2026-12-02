@@ -40,7 +40,8 @@ having to think hard. But the pages need to load fast." Treat today's code as a 
      disallowed key is REPORTED (`moop_expression_override_problems()`, for the checker). Corrupt file →
      NOTHING shown (fail closed). Added to the site-data snapshot list + `.json.example`. Live-tested:
      Lotan→ADMIN hid it from IP_IN_RANGE; corrupt file hid the section. Admin editor page: later.
-2. `scripts/check_expression.php` — read-only checker (ids, samples, sorting, numbers, fields).
+2. ~~`scripts/check_expression.php`~~ — built on the compute side instead (2026-12-02):
+   `config/expression/check_expression_bundle.pl`, run by make_bundle.sh and copy2moop_v2.sh.
 3. Perl bundle-maker for the compute box (`config/build_and_load_db/…`): per-sample htseq files + GFF →
    counts.tsv, tpm.tsv (exon-union lengths), qc.tsv, provenance.json skeleton; samples.tsv supplied.
 4. ✅ PARTLY DONE 2026-10-09 — sqlite RETIRED: `scripts/build_expression_db.php`, the writer, the db reader
