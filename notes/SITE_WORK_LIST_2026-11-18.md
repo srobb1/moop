@@ -242,20 +242,21 @@ Planosphere
 - [ ] **⭐ DO FIRST next session (Sofia 11-25, likely Mon 11-30) — three items:**
       1. **New-message alerts across the 3 sites** — the item further down this Inbox ("Know when any of the 3 sites
          has new messages"); suggested start: unread counts for Planosphere + Cutting Class on simrbase's dashboard.
-      2. **System Monitor: give the Not found page its own tile.** It is outside the human check on purpose (old links
+      2. DONE 12-02. **System Monitor: give the Not found page its own tile.** It is outside the human check on purpose (old links
          from papers), so it lands in "Anonymous, unchecked" and pulls Cutting Class's "turned away" down (77-82% on
          11-24/25 vs ~97% without it). lib/request_metrics.php gate + admin/pages/system_monitor.php "Who got in".
-      3. **Permissions checker: mark logs/ sensitive.** error.log and login_attempts.json hold addresses and usernames,
+      3. DONE 12-02 (also: new logs 660, request logs + daily summaries 640, metrics dir 2770). **Permissions checker: mark logs/ sensitive.** error.log and login_attempts.json hold addresses and usernames,
          but the logs/ rule (lib/permission_check.php ~1026) is not 'sensitive', so a world-readable file there is never
          flagged (login_attempts.json sat at 644 on all 3 sites until 11-25). Marking it wants logs/ at 2770: the
          dashboard warns until root changes the 3 folders -- give the command with it.
 - [x] DONE 11-25 (15969c4a). **Amber = attention color (Sofia 11-25):** --moop-attention-* + .btn-attention, Site Colors ->
       Attention (empty = MOOP amber, not tied to the main color); every amber use moved onto it (Expand column, MOOPmart
       prefill, stale chips, Primer Maker callout). Genome browser: amber "New window" button with a label.
-- [ ] **Login answers faster for an unknown username (found 11-25, docs review).** `login.php:58` runs
+- [x] DONE 12-02 (moop_login_password_ok, dummy hash, timing test). **Login answers faster for an unknown username (found 11-25, docs review).** `login.php:58` runs
       `password_verify()` only when the username exists, so timing could reveal which usernames exist. Fix:
       verify against a dummy hash when the user is unknown (~3 lines + a test). Low risk, low effort. **S**
 - [ ] **For compute (found 11-25; Sofia: task for the week of 11-30): 73 identity lines treat a gene as a FAMILY.**
+      **Note written for compute 12-02: notes/IDENTITY_LINE_FAMILY_MEMBER_FROM_WEB_2026-12-02.md** (recount: still 73, HLF added).
       | Gene | Identity line now | Should read |
       |---|---|---|
       | zebrafish ENSDARG00000008363.10 (HGNC:6943) | Co-ortholog of the human genes of the MCL1: MCL1 apoptosis regulator, BCL2 family; by OMA human ortholog | Co-ortholog of human MCL1; by OMA human ortholog |
