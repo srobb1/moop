@@ -769,3 +769,4 @@ Planosphere
 - [ ] **⭐ TODAY 12-02 (Sofia): decide what goes in the News box.** Candidates from the last few days: the research
       pages (Sea Anemone, Lamprey, Bat Genomes, Killifish) and old paper addresses that now go to them; MOOPmart
       "Copy link to this search"; the Nvec crosswalk / ID hint. Check what News already says first. **S, TALK**
+- [ ] **This week (week of 11-30, Sofia 12-02): check in with Olivia about the new worm order form** (decided 12-02, may change: Olivia builds it in Microsoft Forms and Planosphere links to it -- no form or database on our servers; replaces the old Drupal /worm_request page). When the link comes: add it to Planosphere and point /worm_request at it. **S**
