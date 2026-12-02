@@ -770,3 +770,8 @@ Planosphere
       pages (Sea Anemone, Lamprey, Bat Genomes, Killifish) and old paper addresses that now go to them; MOOPmart
       "Copy link to this search"; the Nvec crosswalk / ID hint. Check what News already says first. **S, TALK**
 - [ ] **This week (week of 11-30, Sofia 12-02): check in with Olivia about the new worm order form** (decided 12-02, may change: Olivia builds it in Microsoft Forms and Planosphere links to it -- no form or database on our servers; replaces the old Drupal /worm_request page). When the link comes: add it to Planosphere and point /worm_request at it. **S**
+- [ ] **Sofia (12-02): make a GitHub release of MOOP to get a Zenodo DOI.** Steps: (1) on zenodo.org, log in with
+      GitHub and switch ON the srobb1/moop repository FIRST -- Zenodo only archives releases made after that;
+      (2) add version + date-released to CITATION.cff (it has neither now), committed before the tag; (3) GitHub -> Releases ->
+      new release with a new tag (v1.0.0 already exists, from an older commit); (4) copy the DOI Zenodo makes into
+      CITATION.cff, README and the About page. Optional: a .zenodo.json for authors/description. **S**
