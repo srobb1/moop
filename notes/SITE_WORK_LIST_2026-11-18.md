@@ -242,7 +242,7 @@ Planosphere
 - [ ] **Galaxy results endpoint has no login check (input audit 12-02).** api/galaxy/results.php reads any job/dataset of
       the shared Galaxy account for anyone and `timeout` (default 3600) can hold a php-fpm worker an hour. Dormant: no
       Galaxy api_key is configured. Before Galaxy is switched on: require login, tie job ids to the session, cap timeout. **S**
-- [ ] **⭐ DO FIRST next session (Sofia 11-25, likely Mon 11-30) — three items:**
+- [x] DONE 12-02 (all three). **⭐ DO FIRST next session (Sofia 11-25, likely Mon 11-30) — three items:**
       1. DONE 12-02 (Admin -> All Sites, admin/all_sites.php + lib/site_fleet.php; dashboard line when another site needs attention). **New-message alerts across the 3 sites** — the item further down this Inbox ("Know when any of the 3 sites
          has new messages"); suggested start: unread counts for Planosphere + Cutting Class on simrbase's dashboard.
       2. DONE 12-02. **System Monitor: give the Not found page its own tile.** It is outside the human check on purpose (old links
@@ -478,7 +478,7 @@ Planosphere
       open, the Bats group text says "all 50 publicly available bat genomes", and the Camacho et al. 2024 links
       (/bats, /bats/data, /node/2060027) now redirect to the Bats group -- an outside visitor sees an empty list
       until this is done. Admin -> Groups/Manage Organisms: add PUBLIC (or public: true) to each Bats entry. **S**
-- [ ] **Sofia: review killifish access (11-23):** Nothobranchius furzeri (GCF_043380555.1, RS_2024_12) is not public;
+- [~] ANSWERED 12-02: /killifish -> page.php?p=killifish; Sofia adds the cited data later, then decide the gene set. **Sofia: review killifish access (11-23):** Nothobranchius furzeri (GCF_043380555.1, RS_2024_12) is not public;
       old SIMRbase listed killifish as public, and /killifish now redirects to its organism page. Decide. **TALK**
 - [ ] **Copy the original published Nvec files in, for history (Sofia, 11-23):** papers cite
       /files/pub/nematostella/Nvec/genomes/Nvec200/... (NV2g.20240221.gff/.gff.gz/.transcripts.fa, Nvec200.fasta,
@@ -736,11 +736,11 @@ Planosphere
       lands: name/link the new rows on Admin -> Rosetta Stone (the old jgi_nemve1_v1 display entry is then unused).
       Sofia 11-30: left combined for now (named on Admin -> Rosetta Stone, Plain text) -- better than not having them;
       not urgent. **S**
-- [ ] **Finish the security update skipped on 11-30.** `dnf update --security` failed: Red Hat published
+- [x] DONE 12-02 (report of 12-02 12:41: no pending security updates, running kernel 741.29.1 after the reboot). **Finish the security update skipped on 11-30.** `dnf update --security` failed: Red Hat published
       `python-unversioned-command-3.9.25-17` (AppStream) before the matching `python3-3.9.25-17` (BaseOS), so
       Sofia ran it with `--exclude=python-unversioned-command`. Retry the plain `sudo dnf update --security` around
       12-02, then `sudo systemctl start moop-security-report.service`. Not used by MOOP. Kernel 741.28.1 installed + rebooted 11-30. **S**
-- [ ] **Old `genomes.stowers.org` addresses are reaching this server and getting 404s (nginx log, 11-30).** They land
+- [x] DONE 12-02 (b217d066: docs/nginx/moop-genomes.conf installed; genomes.stowers.org/<path> -> 301 simrbase same path, then legacy_redirects.json). **Old `genomes.stowers.org` addresses are reaching this server and getting 404s (nginx log, 11-30).** They land
       on the catch-all `server_name _` block: `/analysis/133`, `/analysis/201`, `/search/genes?…`, `/sealamprey`,
       `/starletseaanemone`, `/files/pub/lamprey/Pmar/genomes/gPmar100/…`. Mostly crawlers (Bing, Google, Baidu), but
       one has a genomes.stowers.org referrer, so people still follow these links. Decide: redirect to the matching
@@ -766,3 +766,6 @@ Planosphere
       annotation column = one row per transcript. Tested all 4 cases: preview and download columns + rows match.
 - [ ] **Gene-list download file name (12-01):** it is `moopmart_<Organism>_tsv_<date>.tsv` -- does not name the gene
       set. Let the exporter take a name hint (e.g. `<gene set>_gene_ids_names`). **S**
+- [ ] **⭐ TODAY 12-02 (Sofia): decide what goes in the News box.** Candidates from the last few days: the research
+      pages (Sea Anemone, Lamprey, Bat Genomes, Killifish) and old paper addresses that now go to them; MOOPmart
+      "Copy link to this search"; the Nvec crosswalk / ID hint. Check what News already says first. **S, TALK**
