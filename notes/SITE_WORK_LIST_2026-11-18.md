@@ -239,6 +239,10 @@ Planosphere
 - Adding features.
 
 ## Inbox — new items go here
+- [ ] **Gene page: genome-browser picture of chosen tracks (ChIP, methylation, later ATAC) (Sofia 12-03).** Closed
+      card; opening it draws the image (jb2export, ~3.5 s, cached); fixed heights per track; admin config of which
+      tracks; link to the browser with those tracks open; install like the JBrowse CLI. Plan + measurements:
+      notes/GENE_PAGE_TRACK_IMAGE_PLAN_2026-12-03.md. **L**
 - [ ] **"About this experiment" pop-up for expression experiments (Sofia 12-03).** Today a visitor sees only the
       experiment name (+ PubMed link if cited) on the gene page and name + summary in the Explorer; nowhere to read
       what was done. Build one pop-up, opened from the experiment name on the gene page AND in the Explorer:
