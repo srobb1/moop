@@ -7,6 +7,29 @@ re-processing. Each bundle's `provenance.json` also records its own tools, versi
 Exact scripts used are kept in `config/expression/realign/` (copies of the ones that ran; the working copies
 and logs are in `dev/smr_dev/expression_v2/realign/` and `dev/smr_dev/moop/SRA_downloads/`).
 
+## Two routes from reads to a bundle
+
+Which route depends on the reference the gene set sits on. Both end in the same bundle: `counts.tsv` (whole
+numbers), `tpm.tsv` (TPM per gene, ids = the gene set's gene ids), `qc.tsv`, `samples.tsv`, `experiment.json`,
+`provenance.json`, checked by `config/expression/check_expression_bundle.pl` before shipping.
+
+| | **A. Genome route** (STAR + featureCounts) | **B. Transcriptome route** (salmon) |
+|---|---|---|
+| Use when | the gene set is on a genome assembly with a GTF of gene models | the "assembly" is a set of transcripts (e.g. Smed smed_20140614), or only explorer values are wanted from new reads |
+| Gives | BAMs (also the JBrowse tracks) + gene counts | gene counts + TPM; no BAMs, no tracks |
+| Align / map | STAR, spliced, to the genome (options below) | salmon selective alignment to the transcripts (`salmon quant -l A`) |
+| Counts | featureCounts on the BAMs: reads/pairs per gene, unique reads only, exons of `genes.gtf`; whole numbers | salmon NumReads per transcript (reads fitting several transcripts are shared, so fractional) → summed per gene → **rounded** |
+| TPM | from counts and exon-union gene length (count_expression.pl) | salmon's TPM (from its effective lengths), summed per gene |
+| Strand | decided per sample from featureCounts with -s 0/1/2 (rule below) | salmon infers it (`-l A`); reported in lib_format_counts.json |
+| Scripts | `make_bundle.sh` → draft_expression_metadata.pl + count_expression.pl (experiments.tsv) | per study for now: download.sh, salmon_quant.sbatch (config/expression/realign/), then a bundle-building step |
+| Used for | Nematostella vectensis NV2 (all 11 experiments) | Schmidtea mediterranea Davies 2017 |
+
+The two kinds of numbers are both TPM but are not identical in detail (featureCounts drops reads that map to
+several places; salmon shares them out), so compare experiments made by different routes with care. Each
+bundle's provenance.json names its route (`quantifier`: featureCounts or salmon).
+
+# Route A: genome (STAR + featureCounts)
+
 ## Counting (all Nematostella bundles, 2026-12-02)
 
 - **Reads to genes:** featureCounts (Subread) 2.0.2, `-t exon -g gene_id`, against the gene set's `genes.gtf`
@@ -64,6 +87,8 @@ libraries as single-end:
   0.853, 458 vs 456/457 0.826/0.847; true replicates 454/455 0.926, 456/457 0.951; 452 vs planula 454 is
   already 0.852). Their tracks stay in JBrowse.
 - Gibson developmental: already aligned as pairs; recounted with `-p --countReadPairs`.
+
+# Route B: transcriptome (salmon)
 
 ## Schmidtea mediterranea: Davies et al. 2017 embryogenesis (2026-12-02)
 
