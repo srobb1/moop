@@ -110,8 +110,18 @@ sample) in `/n/sci/SCI-003939-SBNVEC/SRA/nvec/Leach_2019/GPL23802/<project>/`. T
   SAMN11960137: 47.5% unique. No UMI de-duplication.
 - Script: `config/expression/realign/realign_reitzel_tagseq.sbatch`, one array task per sample of
   `reitzel_tagseq_libraries.tsv` (the sample's runs concatenated); output `expression_v2/realign/out/<project>/<BioSample>/`.
-- Then: count with count_expression.pl (`"unit": "CPM"`; strand measured as usual, Tag-Seq reads are expected
-  forward), groups from the run table (condition x timepoint), check, ship.
+- Realign done (slurm 5670886, 298/298): median unique 45% / 37% / 45%; most of the rest maps to too many loci (rRNA).
+- Bundles (`config/expression/realign/reitzel_draft_bundles.py`, counted by `reitzel_count.sbatch`, slurm 5673005):
+  all samples forward-stranded; unit CPM; `time` in hours and `treatment` = the series.
+  - **Leach_light_removal** (PRJNA546501; Leach & Reitzel 2019, Mol Ecol, PMID 31264275): every 4 h for 3 days, groups
+    `light:dark ZT2` .. `ZT22`, `light removed ZT26` .. `ZT66` (light removed at hour 24), `dark:dark ZT2` .. `ZT66`.
+    ZT = hours after lights on (07:00); first sample ZT2 = 09:00 (Fig. S1, confirmed by Sofia).
+  - **Leach_light_colour** (PRJNA548291; Leach & Reitzel 2020, BMC Genomics, PMID 32410571): `dark:dark`, `red light`,
+    `green light`, `blue light` at ZT2 .. ZT22.
+  - **Leach_in_situ_daily** (PRJNA601911, GEO GSE143861, no paper found): hourly 08:00-17:00 in the field, single animals
+    and pooled samples (`08:00 single animal` .. `17:00 pooled`); `time` = hour of the day.
+  - Left out, same rule as Yanai (under 0.1M reads assigned to genes): 2 light-removal and 4 colour samples (each
+    group keeps 3 of 4); listed in each provenance.json. Rule 23 warnings for samples with low % but >0.1M reads are kept.
 
 ## Nematostella vectensis: Yanai Lab mid-developmental transition, PRJNA287810 (2026-12-03)
 
