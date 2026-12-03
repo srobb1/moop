@@ -33,7 +33,9 @@ fixed heights, a link to the genome browser with those tracks open, and the inst
 ## Design
 
 **Card:** "Chromatin and methylation" on the gene page, CLOSED by default (feedback: closed cards, no sidebar).
-Opening it fetches the image (spinner: "Drawing from the genome browser... a few seconds the first time").
+**Drawn only when a visitor asks (Sofia 12-03):** never generated for every gene ahead of time. If the image is
+already cached it shows as soon as the card opens; if not, the card shows a **Show picture** button, and pressing
+it draws it (spinner: "Drawing from the genome browser... a few seconds") and caches it for everyone after.
 Under the image: **Open in genome browser** (`jbrowse2.php?organism=&assembly=&loc=&tracks=id1,id2,...` --
 `&tracks=` already supported, js/modules/jbrowse2-browser.js:44), **Download SVG**, and an (i) explaining each
 mark in plain words (active promoter, enhancer, transcribed body, methylation, input = control).
