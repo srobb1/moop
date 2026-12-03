@@ -1,0 +1,98 @@
+# Expression data: methods
+
+How each expression experiment's numbers were made, from raw reads to the bundle on the site. One section per
+re-processing. Each bundle's `provenance.json` also records its own tools, versions and parameters (written by
+`config/expression/count_expression.pl`); this file is the narrative and the reasons.
+
+Exact scripts used are kept in `config/expression/realign/` (copies of the ones that ran; the working copies
+and logs are in `dev/smr_dev/expression_v2/realign/` and `dev/smr_dev/moop/SRA_downloads/`).
+
+## Counting (all Nematostella bundles, 2026-12-02)
+
+- **Reads to genes:** featureCounts (Subread) 2.0.2, `-t exon -g gene_id`, against the gene set's `genes.gtf`
+  (NV2, md5 recorded in provenance). Reads that map to more than one place or overlap more than one gene are
+  not counted (featureCounts defaults).
+- **Paired-end libraries:** `-p --countReadPairs`, so a fragment (read pair) counts once. Single-end BAMs are
+  counted without `-p`; a bundle may not mix the two.
+- **Strand:** each BAM is counted three times (`-s 0`, `-s 1`, `-s 2`) and the strand is decided per sample
+  from the share of reads assigned: if forward and reverse differ by ≥3x it is stranded that way round; within
+  1.5x it is unstranded; in between, counting stops for a person to decide. The decision and all three shares
+  are in `qc.tsv`.
+- **TPM:** counts / gene length (sum of the gene's merged exon lengths, featureCounts' `Length`), scaled per
+  sample to sum to 1,000,000. Written to 3 decimals.
+- **Checks before shipping:** `config/expression/check_expression_bundle.pl` (the site's rules: ids are genes
+  of the gene set, samples match columns, values, TPM sums; notes/EXPRESSION_CHECKER_FROM_WEB_2026-12-02.md).
+
+## Nematostella vectensis: realignment of paired-end libraries (2026-12-02)
+
+**Why:** the first STAR runs (2020-21, `star_alignments/makeRunFiles.sh`, STAR 2.7.3a) treated some paired-end
+libraries as single-end:
+
+- **Smith lab, Woods Hole (WH_Bell_1912_5613, WH_Bell_1912_5981; 45 libraries):** read 1 and read 2 of each
+  library were aligned as two separate samples, so every fragment was counted twice and each library appeared
+  as two samples.
+- **Technau lab (PRJNA200689; 7 libraries):** the SRA FASTQs are interleaved (mate 1 and mate 2 of each pair
+  one after the other in one file) and were aligned as single-end reads.
+
+**How:**
+
+- STAR 2.7.10b, one run per library with both mates; genome index `/n/sci/SCI-003939-SBNVEC/genomes/Nvec200/`
+  (the original index is gone; this one is versionGenome 2.7.4a, which STAR 2.7.3a refuses, so 2.7.10b).
+- Options as the first runs (makeRunFiles.sh, stranded branch):
+  `--outSAMprimaryFlag OneBestScore --outFilterMultimapNmax 20 --outFilterMismatchNoverLmax 0.1
+  --outFilterType BySJout --alignSJoverhangMin 8 --alignSJDBoverhangMin 1 --outFilterMismatchNmax 999
+  --alignIntronMin 20 --alignIntronMax 1000000 --alignMatesGapMax 1000000 --outSAMtype BAM SortedByCoordinate
+  --outSAMattributes NH HI MD AS nM --outWigType bedGraph --outWigStrand Stranded`; 16 threads; samtools 1.23.1
+  index.
+- Smith: `--readFilesIn <R1 files> <R2 files> --readFilesCommand zcat` (realign_smith_paired.sbatch,
+  libraries.tsv). Job 5661965.
+- Technau: each interleaved FASTQ is read as two streams, odd records = mate 1 and even records = mate 2,
+  given to STAR as two files; the mate-1 stream checks that both records of every pair carry the same read name
+  and the run fails if not (realign_interleaved_paired.sbatch). Pairs aligned = ENA read count for all 7. Job
+  5662587.
+- Uniquely mapped: Smith WH_Bell_1912_5981 63–74%, WH_Bell_1912_5613 48–66%; Technau 452 76.9%, 453 35.8%,
+  454 69.1%, 455 75.4%, 456 60.7%, 457 58.3%, 458 40.8%.
+- Bundles point at the new BAMs through a `bam` column in `samples.tsv`; each `provenance.json` has a note.
+
+**Decisions:**
+
+- Smith A/B libraries of a time point are separate libraries from separate spawnings: kept as replicates
+  1 and 2.
+- Technau 453 (gastrula replicate 2) and 458 (adult female replicate 3) left out of the bundle: they are
+  strand-specific (`_ss`) libraries, 14.7% of reads assigned to genes against 34–68% for the others, and less
+  like their stage partners than true replicates are (log2(TPM+1) Pearson over 20,867 genes ≥1 TPM: 453 vs 452
+  0.853, 458 vs 456/457 0.826/0.847; true replicates 454/455 0.926, 456/457 0.951; 452 vs planula 454 is
+  already 0.852). Their tracks stay in JBrowse.
+- Gibson developmental: already aligned as pairs; recounted with `-p --countReadPairs`.
+
+## Schmidtea mediterranea: Davies et al. 2017 embryogenesis (2026-12-02)
+
+**Why:** the bundle holds GEO's RPKM (GSE82280), with no counts, not comparable with TPM, and 773 genes missing
+(notes/DAVIES_2017_REALIGN_FROM_WEB_2026-12-02.md).
+
+**Reads:** PRJNA324545, 40 single-end runs SRR3629913–SRR3629952, one per sample (runs.tsv; GSM and read count
+checked against ENA's file report for all 40). Downloaded 2026-12-02 from NCBI's SRA open-data bucket
+(`https://sra-pub-run-odp.s3.amazonaws.com/sra/<SRR>/<SRR>`), converted with sratoolkit 3.2.0 `fasterq-dump`,
+the number of reads checked against the run's read count, compressed with pigz 2.8 (download.sh). ENA's FASTQ
+server was tried first and gave ~20 kB/s that night.
+Stored in `dev/smr_dev/moop/SRA_downloads/Schmidtea_mediterranea/PRJNA324545_Davies_2017_embryogenesis/fastq/`.
+
+**Quantification (chosen 2026-12-02: values for the expression explorer only, no JBrowse tracks):**
+salmon 2.5.1 (module salmon/2.5.1).
+
+- Reference: the 36,035 smed_20140614 transcripts (`smed_20140614/transcript.nt.fa`, headers cut to the id,
+  e.g. `SMED30015584`; same sequences as the assembly's genome.fa). Each gene has exactly one transcript
+  (`SMED30015584` -> gene `gene-SMED30015584`). No duplicate sequences, so every transcript is kept.
+- Index: `salmon index -t transcripts.fa -i salmon_index_k25 -k 25` (k 25 because the reads are 50/51 bp).
+- Quant per run: `salmon quant -i salmon_index_k25 -l A -r <SRR>.fastq.gz -p 8` (selective alignment, salmon's
+  default; no bias models; salmon infers the library type). salmon_quant.sbatch.
+- Test on Y_1 (SRR3629913): 91.0% of reads mapped, library type U (unstranded); Spearman against every GEO
+  RPKM column (35,262 genes in both): own column Y_1 0.963, next Y_3 0.852, lowest SX 0.61.
+- Bundle (to do when all 40 are quantified): `tpm.tsv` = salmon TPM per transcript, ids renamed to the gene id;
+  `counts.tsv` = salmon NumReads rounded to whole numbers (salmon's are fractional: reads that fit several
+  transcripts are shared); `qc.tsv` = mapping rate and library type per sample. Same folder, sample ids and
+  rows as the GEO version, plus a `run_accession` column; unit TPM. The GEO version is kept in
+  `dev/smr_dev/expression_v2/davies_2017/original_from_moop_2026-12-02/`.
+- Label check: each sample's new TPM must correlate best (Spearman) with its own GEO column.
+- Batch note: the 4 sexual-adult runs (SX, 51 bp, HiSeq 2500) were sequenced separately from the others (50 bp,
+  HiSeq 2000); differences between SX and the rest are partly that batch.
