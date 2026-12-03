@@ -116,6 +116,10 @@ sample) in `/n/sci/SCI-003939-SBNVEC/SRA/nvec/Leach_2019/GPL23802/<project>/`. T
   - **Leach_light_removal** (PRJNA546501; Leach & Reitzel 2019, Mol Ecol, PMID 31264275): every 4 h for 3 days, groups
     `light:dark ZT2` .. `ZT22`, `light removed ZT26` .. `ZT66` (light removed at hour 24), `dark:dark ZT2` .. `ZT66`.
     ZT = hours after lights on (07:00); first sample ZT2 = 09:00 (Fig. S1, confirmed by Sofia).
+  - Group names in **local clock time** (Sofia 12-03; `reitzel_clock_names.py`): ZT h = (7 + h):00, lab lights on 07:00
+    (EST). Light removal: `light:dark day 1 09:00` .. `light:dark day 2 05:00`, `light removed day 2 09:00` ..
+    `day 3 13:00`... `dark:dark day 4 01:00` (calendar day of the experiment). Light colour: `red light 09:00` ..
+    `red light 05:00` (one 24 h day, ordered by time). `time` stays in ZT hours (line spacing); `zt` column keeps the ZT.
   - **Leach_light_colour** (PRJNA548291; Leach & Reitzel 2020, BMC Genomics, PMID 32410571): `dark:dark`, `red light`,
     `green light`, `blue light` at ZT2 .. ZT22.
   - **Leach_in_situ_daily** (PRJNA601911, GEO GSE143861, no paper found): hourly 08:00-17:00 in the field, single animals
