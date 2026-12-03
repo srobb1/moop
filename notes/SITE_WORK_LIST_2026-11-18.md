@@ -239,6 +239,24 @@ Planosphere
 - Adding features.
 
 ## Inbox — new items go here
+- [ ] **"About this experiment" pop-up for expression experiments (Sofia 12-03).** Today a visitor sees only the
+      experiment name (+ PubMed link if cited) on the gene page and name + summary in the Explorer; nowhere to read
+      what was done. Build one pop-up, opened from the experiment name on the gene page AND in the Explorer:
+      (1) summary, lab, PubMed link (citation) and NCBI BioProject link (project_accession), each only when present;
+      "Unpublished data from <lab>, Stowers Institute" + contact when no citation; (2) samples: groups with replicate
+      counts and stage / tissue / condition / time / treatment where filled -- a WHITELIST of columns, because
+      samples.tsv also carries internal `/n/sci/...` paths (`bam`, `aligned_fastq`); (3) one plain methods sentence
+      from provenance.json (aligner + version, quantifier + version, unit, paired/single) -- never its paths.
+      Reads experiment.json through the existing overrides (Admin -> Manage Expression), so web-edited text shows too.
+      Content status 12-03 (NV2, 14 bundles): citation 6/14, BioProject 7/14, contact 0/14, Bazzini has no summary;
+      weak summaries on Gibson hox / sex / three tissues / developmental, paper titles as summaries on Smith early +
+      Technau. Sofia is asking Gibson Lab members for better summaries -- they go in compute's source for
+      experiment.json (a re-copy overwrites the web copy) or in Manage Expression. Also tell compute: Bazzini summary
+      + `unit`, Smith hourly citation. **M**
+- [ ] **Two-line time courses: read the series from whichever column differs at one time (12-03).** Bazzini keeps
+      it in `treatment`, Gibson_foxA_mutant (new 12-03, WT vs foxAp4 at 48/72/96 hpf) in `condition` -- correctly, a
+      genotype is not a treatment. So the two-line display should pick the column that varies among groups sharing a
+      time, not hard-code `treatment`. Goes with the Bazzini item below. **S**
 - [ ] **Time-course lines: axis for series spanning hours to days (12-03).** Lines are spaced by real time
       (moop_expression_timeline_svg). Once compute fills Dunn's `time` (2 h ... 10 dpf), its four embryo points crowd into
       the left tenth. Options: (a) keep real time, (b) even spacing for long-span series, (c) log axis. Sofia: "maybe b"
