@@ -239,6 +239,11 @@ Planosphere
 - Adding features.
 
 ## Inbox — new items go here
+- [ ] **Time-course lines: axis for series spanning hours to days (12-03).** Lines are spaced by real time
+      (moop_expression_timeline_svg). Once compute fills Dunn's `time` (2 h ... 10 dpf), its four embryo points crowd into
+      the left tenth. Options: (a) keep real time, (b) even spacing for long-span series, (c) log axis. Sofia: "maybe b"
+      -- decide when Dunn's times arrive (notes/EXPRESSION_TIME_COLUMN_FROM_WEB_2026-12-03.md). Also next: Bazzini as
+      two lines (wild type / alpha-amanitin) from its `treatment` column, with a small legend. **S-M**
 - [x] DONE 12-03 (shared .attention-note in css/moop.css; MOOPmart moved onto it; TPM/CPM/RNA-seq/replicate in the glossary, units glossed). Planosphere + Cutting Class: no expression data and the Explorer off, so their glossaries were left alone -- add the 4 terms (and Spanish on cuttingclass) when either gets expression data. **Expression Explorer: say what to do next when arriving from a gene page (Sofia 12-03).** The gene page's
       "Compare genes" button (tools/pages/parent.php ~612) opens tools/expression.php with `genes=<this gene>` filled
       in, and nothing on arrival explains that the list is meant to grow. Add a note like MOOPmart's prefill note
