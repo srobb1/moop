@@ -239,6 +239,14 @@ Planosphere
 - Adding features.
 
 ## Inbox — new items go here
+- [ ] **Expression Explorer: say what to do next when arriving from a gene page (Sofia 12-03).** The gene page's
+      "Compare genes" button (tools/pages/parent.php ~612) opens tools/expression.php with `genes=<this gene>` filled
+      in, and nothing on arrival explains that the list is meant to grow. Add a note like MOOPmart's prefill note
+      (tools/pages/moopmart.php ~25: `.mm-prefill-note`, amber attention style, dismissible, in the page not a pop-up),
+      shown only when the page was opened with genes already filled in. Gist: "This page was opened from a gene page
+      with <gene> filled in. Add more genes to step 2 to compare them, and tick or untick experiments in step 3 to
+      choose which ones are shown." Visitor text -> t() (Spanish for cuttingclass). Reuse the MOOPmart note's classes
+      rather than a new style (or move them to a shared class if the name `mm-` reads wrong). **S**
 - [ ] **Galaxy results endpoint has no login check (input audit 12-02).** api/galaxy/results.php reads any job/dataset of
       the shared Galaxy account for anyone and `timeout` (default 3600) can hold a php-fpm worker an hour. Dormant: no
       Galaxy api_key is configured. Before Galaxy is switched on: require login, tie job ids to the session, cap timeout. **S**
