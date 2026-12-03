@@ -253,7 +253,7 @@ Planosphere
       Technau. Sofia is asking Gibson Lab members for better summaries -- they go in compute's source for
       experiment.json (a re-copy overwrites the web copy) or in Manage Expression. Also tell compute: Bazzini summary
       + `unit`, Smith hourly citation. **M**
-- [ ] **Two-line time courses: read the series from whichever column differs at one time (12-03).** Bazzini keeps
+- [x] DONE 12-03 (option C: one strip per series, moop_expression_series() / _series_html(); columns treatment, condition, genotype, strain, sex, tissue, sample_type; hover names the column). **Two-line time courses: read the series from whichever column differs at one time (12-03).** Bazzini keeps
       it in `treatment`, Gibson_foxA_mutant (new 12-03, WT vs foxAp4 at 48/72/96 hpf) in `condition` -- correctly, a
       genotype is not a treatment. So the two-line display should pick the column that varies among groups sharing a
       time, not hard-code `treatment`. Goes with the Bazzini item below. **S**
