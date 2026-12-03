@@ -19,7 +19,7 @@ numbers), `tpm.tsv` (TPM per gene, ids = the gene set's gene ids), `qc.tsv`, `sa
 | Gives | BAMs (also the JBrowse tracks) + gene counts | gene counts + TPM; no BAMs, no tracks |
 | Align / map | STAR, spliced, to the genome (options below) | salmon selective alignment to the transcripts (`salmon quant -l A`) |
 | Counts | featureCounts on the BAMs: reads/pairs per gene, unique reads only, exons of `genes.gtf`; whole numbers | salmon NumReads per transcript (reads fitting several transcripts are shared, so fractional) → summed per gene → **rounded** |
-| TPM | from counts and exon-union gene length (count_expression.pl) | salmon's TPM (from its effective lengths), summed per gene |
+| TPM | from counts and exon-union gene length (count_expression.pl); **CPM** instead for 3'-end libraries (below) | salmon's TPM (from its effective lengths), summed per gene |
 | Strand | decided per sample from featureCounts with -s 0/1/2 (rule below) | salmon infers it (`-l A`); reported in lib_format_counts.json |
 | Scripts | `make_bundle.sh` → draft_expression_metadata.pl + count_expression.pl (experiments.tsv) | per study for now: download.sh, salmon_quant.sbatch (config/expression/realign/), then a bundle-building step |
 | Used for | Nematostella vectensis NV2 (all 11 experiments) | Schmidtea mediterranea Davies 2017 |
@@ -43,6 +43,10 @@ bundle's provenance.json names its route (`quantifier`: featureCounts or salmon)
   are in `qc.tsv`.
 - **TPM:** counts / gene length (sum of the gene's merged exon lengths, featureCounts' `Length`), scaled per
   sample to sum to 1,000,000. Written to 3 decimals.
+- **CPM (3'-end libraries, 2026-12-03):** when `experiment.json` says `"unit": "CPM"`, count_expression.pl writes
+  counts / the sample's total gene count × 1,000,000 (3 decimals), no gene length. A 3' Tag-Seq library gives one
+  read per molecule whatever the gene's length, so TPM's length division would rank long genes far too low.
+  Spec: notes/EXPRESSION_BUNDLE_SPEC.md, "CPM instead of TPM".
 - **Checks before shipping:** `config/expression/check_expression_bundle.pl` (the site's rules: ids are genes
   of the gene set, samples match columns, values, TPM sums; notes/EXPRESSION_CHECKER_FROM_WEB_2026-12-02.md).
 
@@ -87,6 +91,27 @@ libraries as single-end:
   0.853, 458 vs 456/457 0.826/0.847; true replicates 454/455 0.926, 456/457 0.951; 452 vs planula 454 is
   already 0.852). Their tracks stay in JBrowse.
 - Gibson developmental: already aligned as pairs; recounted with `-p --countReadPairs`.
+
+## Nematostella vectensis: Reitzel Lab 3' Tag-Seq sets (2026-12-03)
+
+Three projects of the Reitzel Lab (Leach et al.), in the track sheet, never made into bundles:
+PRJNA546501 light removal (GSE132202, 136 samples), PRJNA548291 light colour response (GSE132526, 96),
+PRJNA601911 in-situ daily time series (GSE143861, 66). Reads (single-end 101 bp, HiSeq 2500; 1, 2 or 4 runs per
+sample) in `/n/sci/SCI-003939-SBNVEC/SRA/nvec/Leach_2019/GPL23802/<project>/`. The 2019 STAR runs wrote to
+/scratch; only PRJNA601911's BAMs survive.
+
+- **The libraries are 3' Tag-Seq** (found 2026-12-03 from the reads; SRA says only "cDNA"): in 20,000 reads of
+  each project, 92-95% start with a 4-base leader + `GGG` (template switch) and 5-19% run into poly-A. So the
+  bundles are **CPM**, not TPM (above).
+- **Trimmed, then realigned, all three** (the 2019 alignments used untrimmed reads): cutadapt 5.2
+  `-n 2 -g '^NNNNGGG' -a AGATCGGAAGAGC --poly-a -q 20 -m 20`, then STAR 2.7.10b single-end with the options
+  above, stranded bedGraphs. Test on 200k reads of SAMN13876819: unique 34.0% -> 43.1%, "too short" 26.9% ->
+  6.5%; the rest is mostly rRNA ("too many loci" ~25%), which trimming cannot change. Full test sample
+  SAMN11960137: 47.5% unique. No UMI de-duplication.
+- Script: `config/expression/realign/realign_reitzel_tagseq.sbatch`, one array task per sample of
+  `reitzel_tagseq_libraries.tsv` (the sample's runs concatenated); output `expression_v2/realign/out/<project>/<BioSample>/`.
+- Then: count with count_expression.pl (`"unit": "CPM"`; strand measured as usual, Tag-Seq reads are expected
+  forward), groups from the run table (condition x timepoint), check, ship.
 
 # Route B: transcriptome (salmon)
 

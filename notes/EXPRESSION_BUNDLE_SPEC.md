@@ -69,7 +69,8 @@ NV2g010624000.1	3	3	…
 
 ## `tpm.tsv` — what the pages show (required)
 
-Same shape, same samples in the same column order, same sorted gene rows as `counts.tsv`, values TPM.
+Same shape, same samples in the same column order, same sorted gene rows as `counts.tsv`, values in the
+experiment's `unit`: TPM (the default) or CPM. The file is called `tpm.tsv` whatever the unit.
 
 **How TPM is computed (gene level, from counts):**
 
@@ -84,6 +85,25 @@ TPM          = rate / (sum of rate over all genes in that sample) × 1,000,000
 - Round to 3 decimals. A gene with no exon length cannot have a TPM: write `NA` and report it.
 - **If the quantifier gives TPM itself (salmon, kallisto, RSEM), use its values** — they handle
   length better. Gene TPM = sum of its transcripts' TPM.
+
+**CPM instead of TPM — 3'-end libraries (2026-12-03).** TPM divides by gene length because a full-length
+library breaks each molecule into fragments along its whole length, so a long gene yields more reads per
+molecule. A **3'-end library** (3' Tag-Seq, Lexogen QuantSeq, 10x single-cell) yields **one read per
+molecule, from its poly-A end, whatever the gene's length**. Dividing by length would then rank a 10 kb
+gene ten times below a 1 kb gene with the same number of molecules. For these, set `"unit": "CPM"` in
+`experiment.json` and:
+
+```
+CPM = count / (sum of counts over all genes in that sample) × 1,000,000
+```
+
+- Same rules otherwise: genes of this gene set only, 3 decimals, columns sum to 1,000,000. No length is
+  needed, so a gene with no exon length is a number (0 when uncounted), never `NA`.
+- `count_expression.pl` reads `unit` from the bundle's `experiment.json` and computes TPM or CPM to match;
+  any other unit stops it. The checker applies the sum and zero-agreement checks (rule 22) to both.
+- How to tell a 3'-end library: the reads, not the run table (SRA says `cDNA` either way). 3' Tag-Seq reads
+  mostly start with a short leader + `GGG` (template switch) and many end in poly-A; check a few thousand
+  reads before counting. First case: the Reitzel Lab Nematostella sets (notes/EXPRESSION_METHODS.md).
 
 ## Genes with isoforms
 
@@ -143,8 +163,8 @@ PRJNA189768.76	early blastula (7 hpf)	1	embryo, 7hpf early blastula	SRR765898	PR
   `expression:{organism}/{assembly}/{gene_set}/{experiment}`, `notes/PERMISSIONS_PLAN.md`) replaces it.
 - `assay` — `bulk_rna`, or `scrna` (single-cell: cell types as groups; its extra files and rules
   are in `EXPRESSION_SINGLE_CELL_SPEC.md`).
-- `unit` — what the values in `tpm.tsv` are: `TPM` for bulk RNA-seq, `CPM` for single-cell
-  pseudobulk. MOOP shows it beside every value and in the TSV downloads (it never changes a number).
+- `unit` — what the values in `tpm.tsv` are: `TPM` for bulk RNA-seq, `CPM` for 3'-end libraries
+  (3' Tag-Seq, QuantSeq) and single-cell pseudobulk (see "CPM instead of TPM" above). MOOP shows it beside every value and in the TSV downloads (it never changes a number).
   Absent = `TPM`. Can be corrected by an override.
 - `detect_threshold` — the value (in `unit`) a condition must reach for "detected". Default 1.
 - `citation` — `PMID:nnnn` becomes a PubMed link.
