@@ -119,7 +119,8 @@ sample) in `/n/sci/SCI-003939-SBNVEC/SRA/nvec/Leach_2019/GPL23802/<project>/`. T
   - **Leach_light_colour** (PRJNA548291; Leach & Reitzel 2020, BMC Genomics, PMID 32410571): `dark:dark`, `red light`,
     `green light`, `blue light` at ZT2 .. ZT22.
   - **Leach_in_situ_daily** (PRJNA601911, GEO GSE143861, no paper found): hourly 08:00-17:00 in the field, single animals
-    and pooled samples (`08:00 single animal` .. `17:00 pooled`); `time` = hour of the day.
+    and pooled samples (`08:00 single animal` .. `17:00 pooled`); `time` = hour of the day. Single animal / pooled is in `sample_type`
+    (Sofia 12-03: a sample type, not a treatment); `condition` and `treatment` are empty.
   - Left out, same rule as Yanai (under 0.1M reads assigned to genes): 2 light-removal and 4 colour samples (each
     group keeps 3 of 4); listed in each provenance.json. Rule 23 warnings for samples with low % but >0.1M reads are kept.
 

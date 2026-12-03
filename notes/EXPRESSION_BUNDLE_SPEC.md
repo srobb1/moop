@@ -122,7 +122,7 @@ CPM = count / (sum of counts over all genes in that sample) × 1,000,000
 | `group` | **yes** | The label under the bar — a condition within the experiment, written for a human: `gastrula (24 hpf)`. Replicates share the exact same text. |
 | `replicate` | recommended | `1`, `2`, `3`… within the group. |
 | `time` | for time courses | When the sample was taken, as **a number and a unit** (`24hpf`, `80min`, `5dpf`). The site draws the experiment as a line through real time when every sample has one (below). |
-| `stage` `tissue` `condition` `genotype` `sex` `treatment` | optional | Descriptive. Use these names; empty if not applicable. `treatment` names a series (`none (wild type)` / `alpha-amanitin`); keep its values consistent. |
+| `stage` `tissue` `condition` `genotype` `sex` `treatment` `sample_type` | optional | Descriptive. Use these names; empty if not applicable. Several series at the same time points (drawn as one line each) differ in exactly one column: `treatment` (`none (wild type)` / `alpha-amanitin`), `condition` (`wild type` / `foxA mutant`) or `sample_type` (`single animal` / `pooled`, not a treatment). Keep the values short (they label the lines) and consistent. |
 | `run_accession` | optional | `SRR765897` |
 | `biosample` | optional | `SAMN…` |
 | `track_keys` | optional | JBrowse track file name(s), `;`-separated: `PRJNA200689.452.pos.bw;PRJNA200689.452.neg.bw` |
