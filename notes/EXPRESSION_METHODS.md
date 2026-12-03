@@ -113,6 +113,36 @@ sample) in `/n/sci/SCI-003939-SBNVEC/SRA/nvec/Leach_2019/GPL23802/<project>/`. T
 - Then: count with count_expression.pl (`"unit": "CPM"`; strand measured as usual, Tag-Seq reads are expected
   forward), groups from the run table (condition x timepoint), check, ship.
 
+## Nematostella vectensis: Yanai Lab mid-developmental transition, PRJNA287810 (2026-12-03)
+
+Levin et al. 2016 (PMID:26886793). Bundle `Yanai_mid_developmental_transition`, made with make_bundle.sh.
+
+- **Nematostella samples only.** The BioProject also holds Amphimedon (124) and Mnemiopsis (40) runs; the 2019
+  pipeline aligned those to Nvec200 too (1-2% mapped). make_bundle.sh picks samples by project id in the FASTQ path,
+  so its `alignments` is a folder of links to the 123 Nvec samples (`expression_v2/alignments_links/PRJNA287810_nematostella/`, README there).
+- **CEL-Seq, a 3'-end method: unit CPM.** 35 bp single-end, forward-stranded. Reads along genes >=2 kb, 5'->3' by tenths:
+  34.5% in the 3'-most tenth (Reitzel Tag-Seq 37.6%; a full-length Gibson library 9.4%, even across the gene).
+- **Time points** from NCBI BioSample `timepoint` (minutes after fertilization; the track sheet has none):
+  single embryos, -20 to 4320 min, 113 time points. Grouped by hour (user): `<h>hpf`; the -20 min embryo is
+  `egg (-20min)`. `time` column = minutes. Script: config/expression/realign/group_yanai_hourly.py.
+- **5 embryos left out (user):** under 0.1M reads assigned to genes (median embryo 0.86M); their profiles resemble
+  their time neighbours far less (best log2(CPM+1) Pearson 0.31-0.64 vs median 0.85; by depth: <0.1M 0.47,
+  0.1-0.3M 0.66, 0.3-0.6M 0.82, >0.6M 0.85). The embryos were sequenced; the libraries gave too few reads to
+  measure expression. 5hpf and 57hpf therefore have no bar (no data, not zero). Tracks stay in JBrowse.
+  Kept: 285, 289, 338 (checker rule 23, low % assigned) -- as alike their neighbours as neighbours are to each other.
+- Result: 118 samples, 72 groups, 24,526 genes; checker 0 errors (rule 23 warning for the 3 kept, explained above).
+
+## Nematostella vectensis: Gibson Lab tissue transcriptomes (MOLNG-2707) and foxA mutant (MOLNG-3006) (2026-12-03)
+
+STAR output in named folders (`/n/sci/SCI-003939-SBNVEC/MOLNG/<project>/<sample>/`), which the drafter cannot read
+(it wants numbered `<N>/<N>.Log.out`). So samples.tsv + experiment.json are drafted from the track sheet by
+config/expression/realign/draft_gibson_named_folders.py (a `bam` column per sample), then counted and checked as
+make_bundle.sh does (count_gibson_named_folders.sbatch). Both paired-end, full-length (reads spread evenly along
+genes): unit TPM.
+- `Gibson_tissue_transcriptomes`: 12 samples, animals S1-S3 x Tentacle / Oral disk / Pharynx / Body wall.
+- `Gibson_foxA_mutant`: 18 samples, 48/72/96hpf x wild type / foxA mutant (foxAp4), 3 replicates.
+- The sheet marks both PUBLIC; confirm before shipping (unpublished in-house data; the hox set is COLLABORATOR).
+
 # Route B: transcriptome (salmon)
 
 ## Schmidtea mediterranea: Davies et al. 2017 embryogenesis (2026-12-02)
