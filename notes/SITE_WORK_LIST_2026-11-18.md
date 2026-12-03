@@ -239,7 +239,7 @@ Planosphere
 - Adding features.
 
 ## Inbox — new items go here
-- [ ] **Expression Explorer: say what to do next when arriving from a gene page (Sofia 12-03).** The gene page's
+- [x] DONE 12-03 (shared .attention-note in css/moop.css; MOOPmart moved onto it; TPM/CPM/RNA-seq/replicate in the glossary, units glossed). Planosphere + Cutting Class: no expression data and the Explorer off, so their glossaries were left alone -- add the 4 terms (and Spanish on cuttingclass) when either gets expression data. **Expression Explorer: say what to do next when arriving from a gene page (Sofia 12-03).** The gene page's
       "Compare genes" button (tools/pages/parent.php ~612) opens tools/expression.php with `genes=<this gene>` filled
       in, and nothing on arrival explains that the list is meant to grow. Add a note like MOOPmart's prefill note
       (tools/pages/moopmart.php ~25: `.mm-prefill-note`, amber attention style, dismissible, in the page not a pop-up),
@@ -393,7 +393,7 @@ Planosphere
       (d) Vertebrate-only GO terms carried onto invertebrate genes via orthologs (Smed SFRP-a: ossification
           GO:0001503, visual perception GO:0007601) -- question for compute. **TALK**
       (e) Smed curated name "SFRP-a" vs the papers' "sFRP-1" -- a visitor searching the paper name lands oddly. **TALK**
-- [ ] **IF Sofia adds more RNA-seq expression data (planned week of 11-30): update the tour/tutorial
+- [x] DROPPED 12-03 (Sofia: fine if the expression screenshots look a bit different). **IF Sofia adds more RNA-seq expression data (planned week of 11-30): update the tour/tutorial
       screenshots** (sFRP-1 expression card, Expression Explorer). Only if that data actually lands. **S**
 - [x] **DONE 11-24 (for the record):** Primer BLAST counts every scaffold (blastn default of 500 subjects dropped
       hits on 74/95 genomes) + 1 GB heap cap + queue cost (1978a40a); permissions page shows cache subdirs (planosphere
@@ -754,10 +754,10 @@ Planosphere
       one has a genomes.stowers.org referrer, so people still follow these links. Decide: redirect to the matching
       MOOP pages (organism pages for sea lamprey / starlet sea anemone, Downloads for `/files/pub/…`), or let them
       404. Same `legacy_redirects.json` approach as simrbase. **TALK, then M**
-- [ ] **Old Planosphere GBrowse links 404 (nginx log, 11-30):** `/cgi-bin/gbrowse_details/smed_mysql?name=mk4.…`.
+- [ ] **Old Planosphere GBrowse links 404 (nginx log, 11-30):** 12-03: none in the collector's last 9 days; the per-site "Outside links that 404" list records paths from 12-03 -- recheck ~12-10. `/cgi-bin/gbrowse_details/smed_mysql?name=mk4.…`.
       Could redirect to the gene page (or the crosswalk) for the `mk4.` id. This depends on the mk4/TCS ids being in
       the crosswalk (see the HELD "old SIMRbase links" news item). **S once ids are in**
-- [ ] **No `apple-touch-icon.png` on simrbase (nginx log, 11-30):** an iPhone/iPad asked for it twice. Add a 180x180
+- [x] DONE 12-03 (<link rel="apple-touch-icon"> = each site's favicon, includes/head-resources.php). **No `apple-touch-icon.png` on simrbase (nginx log, 11-30):** an iPhone/iPad asked for it twice. Add a 180x180
       icon (or point it at the site logo) with a server-block rule like the favicon one. Check planosphere and
       cuttingclass too. **S**
 - [x] DONE 12-01 (round trip tested: same link back, Preview runs; partial gene sets; unavailable-data line). **⭐ DO FIRST 12-01 (Sofia): MOOPmart "Copy link to this search".** A button in Step 4 that copies a link
@@ -774,7 +774,7 @@ Planosphere
       annotation column = one row per transcript. Tested all 4 cases: preview and download columns + rows match.
 - [ ] **Gene-list download file name (12-01):** it is `moopmart_<Organism>_tsv_<date>.tsv` -- does not name the gene
       set. Let the exporter take a name hint (e.g. `<gene set>_gene_ids_names`). **S**
-- [ ] **⭐ TODAY 12-02 (Sofia): decide what goes in the News box.** Candidates from the last few days: the research
+- [x] DONE 12-03: News has the Nvec crosswalk (11-30), MOOPmart share link (12-01) and the new expression data (12-03); the research pages were not posted -- add an item if wanted. **⭐ TODAY 12-02 (Sofia): decide what goes in the News box.** Candidates from the last few days: the research
       pages (Sea Anemone, Lamprey, Bat Genomes, Killifish) and old paper addresses that now go to them; MOOPmart
       "Copy link to this search"; the Nvec crosswalk / ID hint. Check what News already says first. **S, TALK**
 - [ ] **This week (week of 11-30, Sofia 12-02): check in with Olivia about the new worm order form** (decided 12-02, may change: Olivia builds it in Microsoft Forms and Planosphere links to it -- no form or database on our servers; replaces the old Drupal /worm_request page). When the link comes: add it to Planosphere and point /worm_request at it. **S**
