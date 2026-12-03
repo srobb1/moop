@@ -121,7 +121,8 @@ CPM = count / (sum of counts over all genes in that sample) × 1,000,000
 | `sample_id` | **yes** | Exactly a column header of `counts.tsv`. Unique in the experiment; never reused. |
 | `group` | **yes** | The label under the bar — a condition within the experiment, written for a human: `gastrula (24 hpf)`. Replicates share the exact same text. |
 | `replicate` | recommended | `1`, `2`, `3`… within the group. |
-| `stage` `tissue` `condition` `genotype` `sex` `time` | optional | Descriptive. Use these names; empty if not applicable. |
+| `time` | for time courses | When the sample was taken, as **a number and a unit** (`24hpf`, `80min`, `5dpf`). The site draws the experiment as a line through real time when every sample has one (below). |
+| `stage` `tissue` `condition` `genotype` `sex` `treatment` | optional | Descriptive. Use these names; empty if not applicable. `treatment` names a series (`none (wild type)` / `alpha-amanitin`); keep its values consistent. |
 | `run_accession` | optional | `SRR765897` |
 | `biosample` | optional | `SAMN…` |
 | `track_keys` | optional | JBrowse track file name(s), `;`-separated: `PRJNA200689.452.pos.bw;PRJNA200689.452.neg.bw` |
@@ -138,6 +139,27 @@ PRJNA189768.75	zygote (2 hpf)	1	embryo, 2hpf zygote	SRR765897	PRJNA189768.75.bw
 PRJNA189768.81	zygote (2 hpf)	2	embryo, 2hpf zygote	SRR765904	PRJNA189768.81.bw
 PRJNA189768.76	early blastula (7 hpf)	1	embryo, 7hpf early blastula	SRR765898	PRJNA189768.76.bw
 ```
+
+### The `time` column — time courses drawn as lines (2026-12-03)
+
+The gene page draws an experiment as **a line through its time points, spaced by real time**, when every sample has a
+`time` the site can read, there are at least 3 groups, and no two groups share a time (one group per time point; a group's
+time is the mean of its samples'). Otherwise bars. (Web: `moop_expression_hours()` in lib/expression_functions.php;
+notes/EXPRESSION_TIME_COLUMN_FROM_WEB_2026-12-03.md.)
+
+| Unit written | Read as | Examples |
+|---|---|---|
+| `hpf`, `h`, `hr`, `hrs`, `hour(s)` | hours | `12hpf`, `12 hpf`, `2 h`, `1.5 hpf` |
+| `min`, `mins`, `minute(s)` | hours ÷ 60 | `80min`, `-20min` (before fertilisation) |
+| `dpf`, `d`, `day(s)` | hours × 24 | `5dpf`, `4 d` |
+
+- A space between number and unit is optional (our bundles write none: `24hpf`); case does not matter; a minus sign is allowed.
+- **Not read** (the experiment stays bars): a bare number (`12`), a stage word (`gastrula`), a range (`2–3 d`), an empty cell.
+- Put the time in **`time`**, not only in the group name or `stage` — the site never parses group names.
+- Leave `time` **empty** for a group that is not a time point (an adult): the experiment then stays bars, which is right.
+- Do not guess a time from typical staging; a time point needs a source (paper, GEO/BioSample, the lab).
+- Checker rule 24 (WARNING): a group or stage mentions a time (`24hpf`, `5 dpf`, `80 min`) but `time` is missing or
+  unreadable for some sample.
 
 ## `experiment.json` (required)
 
