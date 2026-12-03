@@ -113,11 +113,19 @@ salmon 2.5.1 (module salmon/2.5.1).
   default; no bias models; salmon infers the library type). salmon_quant.sbatch.
 - Test on Y_1 (SRR3629913): 91.0% of reads mapped, library type U (unstranded); Spearman against every GEO
   RPKM column (35,262 genes in both): own column Y_1 0.963, next Y_3 0.852, lowest SX 0.61.
-- Bundle (to do when all 40 are quantified): `tpm.tsv` = salmon TPM per transcript, ids renamed to the gene id;
-  `counts.tsv` = salmon NumReads rounded to whole numbers (salmon's are fractional: reads that fit several
-  transcripts are shared); `qc.tsv` = mapping rate and library type per sample. Same folder, sample ids and
-  rows as the GEO version, plus a `run_accession` column; unit TPM. The GEO version is kept in
-  `dev/smr_dev/expression_v2/davies_2017/original_from_moop_2026-12-02/`.
-- Label check: each sample's new TPM must correlate best (Spearman) with its own GEO column.
+- Run 2026-12-03 (slurm 5669711, 40/40 OK): 81.9-93.0% of reads mapped. Library type U (unstranded) for the 36
+  yolk/embryo/C4 runs; **SR (reverse-stranded) for SX_1-4**.
+- Bundle (davies_2017_build_bundle.py, 2026-12-03): `counts.tsv` = salmon NumReads rounded to whole numbers
+  (salmon's are fractional: reads that fit several transcripts are shared); `tpm.tsv` = salmon TPM, ids renamed to
+  the gene id, 3 decimals, and set to 0 where the rounded count is 0 (< 0.5 reads; removes < 0.05 TPM per sample)
+  so count and TPM agree on zero; `tpm_transcripts.tsv` = salmon TPM unaltered; `qc.tsv` = reads, mapping rate,
+  library type per sample. Same folder, sample ids and rows as the GEO version, plus a `run_accession` column; unit
+  TPM; summary rewritten. All 36,035 genes have values (GEO's table had 35,262). Checker: 0 errors, 0 warnings.
+  The GEO version is kept in `dev/smr_dev/expression_v2/davies_2017/original_from_moop_2026-12-02/`.
+- Label check (expression_v2/davies_2017/label_check.tsv): every sample's TPM correlates best (Spearman, 35,262
+  genes) with its own GEO RPKM column: 0.950-0.969 for yolk, embryos and C4 (next best other column <= 0.93);
+  0.890-0.893 for SX_1-4 (next 0.85-0.87). SX is lower because those libraries are stranded: salmon counts them
+  strand-aware, GEO's bowtie count was strand-blind.
+- Shipped 2026-12-03 09:25 (copy2moop_v2, 7 files).
 - Batch note: the 4 sexual-adult runs (SX, 51 bp, HiSeq 2500) were sequenced separately from the others (50 bp,
   HiSeq 2000); differences between SX and the rest are partly that batch.
