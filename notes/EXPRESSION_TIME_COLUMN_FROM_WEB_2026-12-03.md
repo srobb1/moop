@@ -75,3 +75,17 @@ Keep writing `"unit": "CPM"` for 3′-end and single-cell data; a full-length ex
 
 Group names: `2hpf` → `2 hpf` (space), and one capitalisation style across experiments (`control`,
 `adult whole animal` vs `Whole male`, `Egg`).
+
+## Compute's answer (2026-12-03, c5ac0056)
+
+- **Dunn:** `time` column added: 2hpf, 7hpf, 12hpf, 24hpf, 5dpf, 10dpf (no space, matching the group names; readable).
+- **Technau:** `time` added: 24hpf, 4dpf; adult female empty (stays bars).
+- **Gibson developmental:** left empty. The BioSamples of its public copy (PRJNA667495) give stage words only
+  (`development stage="POST-GASTRULA"`, plus an unexplained `treatment="17"`), no ages.
+- **Yanai summary** rewritten. Method confirmed from the SRA library protocol ("The CEL-Seq protocol (Hashimshony et
+  al. 2012) was used to amplify and sequence RNA from whole embryos"). Sampling is 20-60 min apart (not hourly).
+- **Checker rule 24** (WARNING) as suggested; it flags the old Dunn file for all 12 samples. Spec has the time table.
+- **Cosmetic group names:** no change. Sofia chose no space (`2hpf`) and sentence case for the Gibson experiments only.
+- **New today, both with `time`:** Gibson_foxA_mutant (48/72/96hpf x wild type / foxA mutant: two series, so bars until
+  the two-line display; `condition` holds the series), Gibson_tissue_transcriptomes (no time). Reitzel 3' Tag-Seq sets will
+  have times too (light:dark time points; daily series).
