@@ -208,8 +208,21 @@ jb2export's own fixes do not fit (`--trackLabels left` needs a worker reinstall 
 cannot be under 20 px). Fix: `moop_gtp_space_rows()` adds 10 px above each row in the finished SVG; if the 4.3 row
 pattern does not match exactly, the picture is left unchanged (smoke-tested). RENDER_VERSION 3.
 
+**Gene page card — BUILT 12-04 (step 4, uncommitted at writing):** closed card after Expression
+(`tools/pages/parent.php`, `#pnav-trackpicture`), data from `moop_gtp_card()` (lib/gene_track_picture_draw.php;
+only asks the cache, never draws). Title per assembly (`title`, default "Chromatin around this gene", max 60,
+editable on the admin card; not part of the picture fingerprint, so renaming redraws nothing). Cached picture
+shows when the card opens; otherwise **Show picture** POSTs; Turnstile widget rendered on `human_required`
+and the drawing retried with its token (`js/modules/gene-track-picture.js`). Opening is watched with a
+MutationObserver: collapse-handler.js fires no `shown.bs.collapse`. Picture in an `<img>` (no script can run).
+**Open in genome browser** = jbrowse2.php `loc` = the drawn region + `sessionTrackId` = the chosen track ids.
+**Download SVG** after it is shown. "Data:" line built from each track's sheet metadata (source · experiment,
+PMID -> PubMed link), so no extra setting. (i) = the text above, all of it.
+Tested: CLI render with an enabled temp copy of the settings (card, link, sources right); live page with the
+setting OFF unchanged (no card); suites green. NOT yet clicked in a browser (needs the setting ON).
+
 ## Build order
 
 1. Install scripts + setup-check (nothing visible yet). 2. Config file + admin tab (track picker, heights).
-3. Endpoint + cache + concurrency (BUILT 12-04). 4. Gene page card + (i) + link out + download. 5. Ask compute: pooled
+3. Endpoint + cache + concurrency (BUILT 12-04). 4. Gene page card + (i) + link out + download (BUILT 12-04). 5. Ask compute: pooled
 replicates/methylation + coverage, bigWig units; ATAC alignments into the track pipeline.
