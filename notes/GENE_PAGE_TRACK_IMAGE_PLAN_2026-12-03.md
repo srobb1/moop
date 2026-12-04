@@ -11,8 +11,14 @@ fixed heights, a link to the genome browser with those tracks open, and the inst
 - Mockup: Brachyury (NV2g010624000.1, chr2:156,949-171,411) with RNA, H3K4me3 x3 stages, Pol II, H3K27ac, p300,
   H3K4me1, H3K36me3, input, methylation. Biology read cleanly: promoter active at gastrula + planula, not adult;
   Pol II at the TSS; H3K36me3 over the body; two p300 peaks upstream (candidate enhancers).
-- **Cost per render (12 tracks, 14.5 kb):** 3.3-3.7 s, 200-320 MB RAM. `node --jitless` (required under the web
-  server, see install_jbrowse_cli.sh) was NOT slower here (3.3 s, 200 MB) -- time is mostly fetching.
+- **Cost per render (12 tracks, 14.5 kb):** 3.3-3.7 s, 200-320 MB RAM.
+- ⚠️ **CORRECTED 12-04: `--jitless` does NOT work.** It switches WebAssembly off, and JBrowse 4.3 decodes
+  bigWig (@gmod/bbi), bgzip (@gmod/bgzf-filehandle) and Node's fetch (undici) with WebAssembly: every track
+  draws "Error: fetch failed", exit status 0. The 12-03 "--jitless not slower" figure timed error pictures.
+  Measured 12-04, one NV2 H3K4me3 bigWig at Brachyury: no flag = signal, 4.0 s, 370 MB; --jitless = error box.
+  `--wasm-jitless` is not compiled into Node release builds. => drawing runs in the moop-jbimg service.
+- ⚠️ A failed track is drawn as red "Error: ..." text CONTAINING ITS SIGNED URL (token included) -- "the SVG
+  holds no URLs" is only true when every track succeeds. The worker refuses any picture with drawn errors.
   Output: SVG 300 KB (crisp, zoomable), PNG 167 KB.
 - Config must be passed as `--config` + `--session` (the README's `--configtracks` does not exist in 4.3).
 
@@ -59,13 +65,16 @@ transcription blue, repressive red/purple, input grey, methylation purple.
 - Temp dir explicit (php-fpm PrivateTmp). Housekeeping: prune the cache (age/size) like other caches.
 - Optional CLI `scripts/prewarm_gene_track_images.php` for featured genes.
 
-**Install (like the JBrowse CLI):** `scripts/build_jbrowse_img.sh` (npm install @jbrowse/img into a build dir;
-canvas 3.x prebuilt binary via `node .../prebuild-install/bin.js -r napi` -- `npm install` alone fails where
-/tmp is noexec) + `sudo scripts/install_jbrowse_img.sh` -> `/usr/local/lib/jbrowse-img/` (lib_t, so httpd may
-load canvas.node) + wrapper `/usr/local/bin/jbrowse-img` running `/usr/local/bin/jbrowse-node --jitless`.
-Resolve with `moop_find_executable()`. Same change in README Quick Start, docs/INSTALL.md, setup-check.php
-(present + renders a 1 kb test region), CLAUDE.md install list. httpd_can_network_connect is already on.
-Note: node here is v20 (EOL Apr 2026) -- build_jbrowse_cli.sh's newer node should be reused for both.
+**Install — BUILT 12-04 (step 1):** one bundle (`scripts/build_jbrowse_cli.sh`: Node LTS + @jbrowse/cli +
+@jbrowse/img, versions = jbrowse2/version.txt; TMPDIR + npm cache inside the build dir since /tmp is noexec;
+canvas prebuilt binary via npm's normal install) + `sudo scripts/install_jbrowse_cli.sh` (CLI as before;
+`/usr/local/bin/jb2export` for shells; worker `/usr/local/lib/jbrowse-cli/moop/jbimg_worker.mjs`;
+`/etc/moop-jbimg.json` lists every site's queue + readable roots; `moop-jbimg.path` (PathExistsGlob
+`{cache}/jbimg-queue/*.req`) starts `moop-jbimg.service` (oneshot, User=apache, sandboxed, MemoryMax 1.5G,
+drains the queues one at a time). Chosen 12-04 over `httpd_execmem on` (Sofia). PHP side: `lib/jbimg.php`
+`moop_jbimg_render($req, $wait)` -- queue limit 6, waits, withdraws on timeout. Concurrency is therefore 1 per
+host (not 2 flock slots as planned). setup-check: release alignment + draws a bgzip GFF test picture end to end.
+Docs: README step 9 + Updating, INSTALL.md, UPGRADING.md step 6, CLAUDE.md install list + §11.
 
 ## Build order
 
