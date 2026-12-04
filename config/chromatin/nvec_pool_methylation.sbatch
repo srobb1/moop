@@ -1,8 +1,9 @@
 #!/bin/bash
-#SBATCH --job-name=nvec_meth_pool
+#SBATCH --job-name=Claude_smr_nvec_meth_pool
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
 #SBATCH --time=12:00:00
+#SBATCH --chdir=/n/sci/SCI-004223-SBGENOMES/dev/smr_dev/nvec_methylation
 #SBATCH --output=pool_methylation_%j.log
 # Nematostella NV2 (GCA_033964005.1) DNA methylation, Zemach et al. 2010 (PRJNA122153, BioSample SAMN00012668).
 # Redo the steps after alignment, PAIRED-END this time, and pool the 5 runs:
