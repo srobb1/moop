@@ -76,6 +76,93 @@ drains the queues one at a time). Chosen 12-04 over `httpd_execmem on` (Sofia). 
 host (not 2 flock slots as planned). setup-check: release alignment + draws a bgzip GFF test picture end to end.
 Docs: README step 9 + Updating, INSTALL.md, UPGRADING.md step 6, CLAUDE.md install list + §11.
 
+**Config + admin card — BUILT 12-04 (step 2):** `lib/gene_track_picture.php` (load/validate/save, candidates),
+`admin/api/gene_track_picture.php` (list/load/save), card "Gene page picture" on Manage JBrowse
+(`js/gene-track-picture-admin.js`). File `metadata/gene_page_tracks.json` (in the site-data backup list):
+`assemblies.{org}.{asm} = {enabled, flank_bp, tracks:[{trackId, label, height_px, max}]}`. Choosable = PUBLIC
+bigWig + grouped (MultiQuantitativeTrack) tracks of that assembly (NV2: 1,229). Max 12 tracks, height 20-200,
+max REQUIRED; a newly added track copies the max of an already-chosen track of the same mark (name's first word).
+No per-track colour in v1: grouped tracks keep their own colours. Lock file in the cache root.
+
+**Tested 12-04 through the service (NV2, chr1:9548055-9565043, 3.5 s each):**
+- jb2export DRAWS a grouped track: one row per file, and the Technau groups include the matching INPUT rows
+  (4 files = 2 reps + 2 inputs) -- good for reading the picture (peak counts only if input is flat).
+- Fixed scale: grouped -> `minScore`/`maxScore` on the TRACK CONFIG display (`displays:[{type:
+  'MultiLinearWiggleDisplay', displayId, minScore, maxScore}]`); single bigWig -> session display
+  `constraints:{min,max}`. Session `minScore/maxScore` is IGNORED (autoscaled to 0-9). Clipped signal gets a red cap.
+- ⚠️ Grouped rows' NAME LABELS ARE DRAWN OVER THE DATA (left ~150 px): a real H3K4me3 peak at ~9,549 kb was hidden.
+  Step 3 must turn those labels off (or move them) -- check the MultiLinearWiggleDisplay options.
+- Gene model: annotations.gff3.gz lives in `data/genomes/...` (real files), which is NOT in the worker's roots
+  (/etc/moop-jbimg.json lists only organisms/) -> SOLVED by the region cut below (no installer change). The FASTA is fine (symlink into organisms/).
+- Signing: the token code is inside the endpoint `api/jbrowse2/config.php` (addTokensToTrack/addTokenToAdapterUrls);
+  step 3 should move it to lib/ and sign with the REAL tracks-server URL (never the proxy path -- the worker is not
+  a browser).
+
+**DESIGN CHOSEN by Sofia 12-04 (demo "6", Brachyury):** gene model (boxes) on top; then ONE ROW PER MARK = a grouped
+track with its REPLICATES OVERLAID, filled (`MultiLinearWiggleDisplay`, `defaultRendering`/`rendererTypeNameState`
+'xyplot'; replicate 1 dark, 2 light of the mark's colour); INPUT files left out (`moop_gtp_sample_parts()`, by file
+name) EXCEPT ONE: **revised same day to demo "7a"** -- the group's first input file is drawn LAST in the same
+row, colour `rgba(40,40,40,0.45)` (see-through dark band over the replicates; `moop_gtp_input_part()`); label
+"· 2 replicates + input · scale 0–10". A true line is impossible in a filled row (one rendering per row). Fixed scale on the track-config display (`minScore/maxScore`) and written in the label
+("· 2 replicates · scale 0–10", since jb2export draws no tick numbers with a fixed scale); colours by meaning set
+per replicate on the subadapter (`color`). Gene row: LinearBasicDisplay height 70. This also removes the
+"labels over data" problem (that came from multi-ROW mode). Single bigWigs: `color` on the display config +
+session `constraints`. Groups with no single stage (time series, all-stage) are warned about in the picker.
+Typical maxima measured (rep 1, 40 random genes, ~90th pct): H3K4me3 10, Pol II 10, H3K27ac 8, p300 4,
+H3K36me3 4, H3K4me1 3, input 3, RNA-seq 15, methylation 100 %.
+
+**Region (12-04, Sofia):** two settings by the gene's STRAND -- `upstream_bp` (default 5000) and `downstream_bp`
+(default 2000) -- replacing the symmetric `flank_bp`: regulatory DNA is mostly upstream and in introns. The renderer
+must flip them for minus-strand genes. (Brachyury looked as if it had no upstream: the 5 kb upstream is filled by
+NV2g010623000.1, whose model ends 3 bp before Brachyury starts and is one short CDS inside ~11 kb of UTR -- looks
+like a run-on/merged model; worth telling compute.)
+
+### The card's (i) text -- Sofia asked for ALL of it (12-04). Plain words; one line per mark, then how to read it.
+Labels in the picture: "p300 (active enhancers and promoters)" -- NOT "(active enhancer)", which invited reading
+every peak as an enhancer of this gene.
+
+**What the picture shows.** Signals from experiments that map where proteins and chemical marks sit on the DNA
+(ChIP-seq), around this gene. Each row is one mark at one stage; the gene's exons are the boxes at the top.
+
+**How to read a row.**
+- The two replicates (repeat experiments) are drawn on top of each other, dark and light. Where they agree, the
+  signal is reproducible; a peak in only one replicate is doubtful.
+- The see-through dark band is the **input** (control): DNA processed the same way without the antibody. Only
+  colour rising clearly ABOVE the band means enrichment; signal at the band's level is background.
+- Every row has a **fixed scale**, the same on every gene (written in its label), so a tall peak means the same
+  thing on every page. A red line at the top means the signal goes higher than the scale.
+- Blank in every row at once = no data there (a gap in the assembly or DNA reads cannot be placed), not "no mark".
+
+**The marks.**
+- **H3K4me3** -- active promoter: where transcription starts on a gene that is switched on (or ready to be).
+- **H3K27ac** -- active promoters and active enhancers.
+- **H3K4me1** -- enhancers, active or waiting ("primed"); also flanks active promoters.
+- **H3K36me3** -- the body of a gene that is being transcribed; it builds up toward the gene's end.
+- **Pol II** -- RNA polymerase II, the enzyme that makes the RNA; a peak at the start, spread over the body when transcribed.
+- **p300** -- a coactivator that transcription factors recruit to DNA they are using: active enhancers and also
+  active promoters.
+- **Input** -- the control described above.
+- **DNA methylation** (bisulfite) -- percent of reads methylated at each CpG (0-100 %). Reads 0 both where the DNA
+  is unmethylated and where there are no reads.
+- **RNA-seq** -- how much RNA is made, by strand.
+
+**What it cannot tell you.**
+- A peak is a *candidate* regulatory element, not a proven one; proof needs an experiment (a reporter assay or a deletion).
+- Enhancers can sit upstream, inside introns, downstream, or inside a NEIGHBOURING gene, and act through DNA
+  looping -- so the nearest gene is not necessarily the one it controls.
+- Antibodies against p300 and Pol II enrich weakly: trust peaks seen in both replicates and clearly above the input.
+
+**More:** Open in genome browser (all replicates and inputs, any region). Source per row: the track's study; for the
+Technau Nematostella tracks, Schwaiger et al. 2014, Genome Research 24:639-650, https://doi.org/10.1101/gr.162529.113
+
+**Gene of interest coloured, neighbours grey (12-04, Sofia, demo "8") -- and it SOLVES the gene-model roots problem.**
+The renderer cuts the region out of `annotations.gff3.gz` with tabix into its own queue work dir, tags the gene and
+all its descendants (gene -> transcripts -> exons/CDS, by ID/Parent) with `focus=1`, bgzips + indexes it, and the
+gene track's display uses `renderer: {type:'SvgFeatureRenderer', color1:"jexl:get(feature,'focus')=='1'?'goldenrod':'#d4d4d4'",
+color3:"jexl:get(feature,'focus')=='1'?'#357089':'#e6e6e6'"}`. jexl works in jb2export. Because the cut lives in the
+queue (a path the worker already may read), **data/genomes need NOT be added to the worker's roots -- no installer
+change, no extra sudo.** (Neighbour LABELS are still black/blue; grey them too if a label colour slot exists.)
+
 ## Build order
 
 1. Install scripts + setup-check (nothing visible yet). 2. Config file + admin tab (track picker, heights).
