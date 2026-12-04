@@ -163,8 +163,53 @@ color3:"jexl:get(feature,'focus')=='1'?'#357089':'#e6e6e6'"}`. jexl works in jb2
 queue (a path the worker already may read), **data/genomes need NOT be added to the worker's roots -- no installer
 change, no extra sudo.** (Neighbour LABELS are still black/blue; grey them too if a label colour slot exists.)
 
+**Endpoint + cache — BUILT 12-04 (step 3):**
+- `lib/gene_track_picture_draw.php`: region (`moop_gtp_region`, strand-aware, min 5 kb, clamped to the .fai
+  length), gene-model cut + focus tag, request builder (demo 8 design: replicates overlaid, first input as a
+  see-through band, fixed scale in the label; single bigWig = session constraints), colours by meaning
+  (`MOOP_GTP_PALETTE`, keyed by the track name's first word, then technique), cache, per-gene lock, clear, prune.
+- Cache: `{cache}/gene_track_pictures/{org}/{asm}/{gene_set}/{fingerprint}/{gene}.svg.gz` (gzipped, ~190 KB).
+  Fingerprint = settings + md5 of each chosen track's definition file + gene track size/mtime +
+  `MOOP_GTP_RENDER_VERSION` (bump it when the drawing changes). Older fingerprint folders of a gene set are
+  deleted on the next drawing. Housekeeping `gene_track_pictures_prune`: older than 30 days.
+- Settings now record each track's `file` (filled in by the server from the candidate list): track files are
+  NOT always named after their trackId (Congeria's are hashed ids).
+- `api/gene_track_picture.php`: GET = the cached SVG (404 JSON `state: not_drawn|off` otherwise; `&download=1`
+  = attachment), POST (+CSRF) = draw. Drawing is POST-only so crawlers never start one. Access =
+  `moop_gene_lookup()` (the gene page's rule). SVG served with `default-src 'none'` CSP, gzip passed through.
+  In `rate_limit_heavy` (site_config default).
+- Admin card: "Draw test picture" (saved settings, works before the picture is switched on) + "Redraw all
+  pictures" (admin/api actions `preview`, `clear`).
+- Token signing moved to `lib/jbrowse/track_urls.php` (unchanged; new `$for_browser=false` = no tracks proxy).
+- Measured through the web: draw 3.4 s, cached reply 11 ms; two requests for the same gene at once = one drawing.
+- ⚠️ nginx (`fastcgi_intercept_errors` + `error_page 500 502 503 504`) replaces a PHP 5xx body with its own
+  page -- so failures answer 200/422 + `ok:false`, never 5xx, or the visitor never sees the reason.
+- ⚠️ A folder made from the shell (smr umask 027) was 2750 and php-fpm could not write into it: every
+  `mkdir` in the draw path runs under `umask(0007)`.
+
+**Human check — BUILT 12-04:** a NEW drawing by an anonymous visitor needs a fresh Turnstile token (widget action
+`gene_picture`; POST field `cf-turnstile-response`; else 403 `{human_required, sitekey}` -> the step-4 card shows the
+widget) + max 20 new drawings/hour/session. Already-drawn pictures: no check. Signed-in + institute visitors exempt
+(tools/feedback.php rule). 'unreachable' Cloudflare lets it through (page-check rule). Tested: no token / forged token
+403, signed-in draws, cached served.
+
+**NV2 tracks chosen by Sofia 12-04 ("stage story", 12 rows, 45 px, saved OFF until step 4):** H3K4me3 x3 stages (max 10),
+H3K27ac x3 (8), p300 gastrula+planula (4), H3K4me1 gastrula+planula (3), H3K36me3 gastrula (4), Pol II gastrula (10).
+Labels "MARK · meaning · stage" (gastrula 24 hpf / planula 96 hpf / adult female); the picture appends replicates + scale.
+Left out: H3K4me2 (redundant), all-stage "Vienna" groups (mixed), methylation (until compute pools + coverage).
+Scales re-measured (60 genes, rep 1, per-gene max over gene +/- 2 kb): H3K4me3 median 6.3 / p90 9.8; H3K27ac planula
+3.6 / 7.6; Pol II 3.7 / 10.9; H3K4me1 1.8 / 2.6; p300 1.3 / 3.1. Brachyury looks modest (H3K4me3 4.0) because it is on in
+few cells of a whole-embryo sample -- kept the scales (lowering would clip the median gene).
+Drawing tweaks: legend per row OFF (`showSidebar: false` -- 4.3's name; `showLegend` is ignored), gene row 95 px
+(the first label covered the gene's description). Order changed same day: histone marks first (H3K4me3, H3K27ac,
+H3K4me1, H3K36me3), then the bound proteins (p300, Pol II).
+⚠️ Labels sat FLUSH on the row above's baseline -> read as the wrong row (I read H3K27ac planula as adult female).
+jb2export's own fixes do not fit (`--trackLabels left` needs a worker reinstall and eats half the width; a spacer row
+cannot be under 20 px). Fix: `moop_gtp_space_rows()` adds 10 px above each row in the finished SVG; if the 4.3 row
+pattern does not match exactly, the picture is left unchanged (smoke-tested). RENDER_VERSION 3.
+
 ## Build order
 
 1. Install scripts + setup-check (nothing visible yet). 2. Config file + admin tab (track picker, heights).
-3. Endpoint + cache + concurrency. 4. Gene page card + (i) + link out + download. 5. Ask compute: pooled
+3. Endpoint + cache + concurrency (BUILT 12-04). 4. Gene page card + (i) + link out + download. 5. Ask compute: pooled
 replicates/methylation + coverage, bigWig units; ATAC alignments into the track pipeline.
