@@ -73,3 +73,28 @@ ATAC-seq into the track pipeline — a separate request.
 Admin → Manage JBrowse → Gene page picture: choose the pooled % track (scale 0–100, purple), plus coverage
 if it is a separate track. The card's (i) text already explains methylation, and will lose its "0 also means
 no reads" caveat once a mask or coverage row is there.
+
+## Compute's answer (2026-12-04)
+
+
+### Methylation (PRJNA122153, Zemach 2010)
+- Source of the 5 served bigwigs: /n/sci/SCI-003939-SBNVEC/bismark/69..73 (Bismark 0.16.3, 2020), genome Nvec200 = MOOP NV2 (30 seqs, same names + lengths).
+- One sample: all 5 runs = BioSample SAMN00012668 (GSM497258, adult); 3 libraries (SRX020149, SRX020150, SRX023828). Pooling is right.
+- Both reads WERE aligned as pairs (_bt2_pe.bam, directional). But deduplicate_bismark and bismark_methylation_extractor ran WITHOUT -p
+  (single-end mode: "alignments analysed 2,935,088" = 2 x 1,467,544 pairs; extractor report "single-end"). Reads are 45 bp, inserts ~110 bp,
+  so little overlap: % values roughly right, but redone properly in the pooled run.
+- Unit of the served tracks: percent methylated, 0-100 (Bismark bedGraph col 4), per C (strands separate), no coverage filter.
+- Coverage per run is very low: run SRR042634 mean 1.3 reads per CpG-strand, 10,616 CpGs with >= 5 reads -> mostly 0/100 single reads.
+- Pooled (5 runs, strands joined, estimate from the 2020 .cov files): ~6.7 M CpGs, mean ~9.5 reads, ~5.4 M CpGs with >= 5 reads.
+- New pooled run: pool_methylation.sbatch (job 5682369): paired-end dedup + extractor (-p --no_overlap), pool, coverage2cytosine --merge_CpG,
+  -> Nvec_adult_methylation_pooled.CpG_pct_min5.bw (0-100, CpGs >= 5 reads) + Nvec_adult_methylation_pooled.CpG_coverage.bw (reads per CpG).
+- Not to use: /n/core/Bioinformatics/SIMRbase/Nematostella_vectensis/nemVec_NV2_aligned/Berkeley (Chr13-style names, non-directional).
+
+### Technau ChIP bigwigs (PRJNA200689.4xx.bw)
+- Made in /n/sci/SCI-003939-SBNVEC/star_alignments (makeBW.sh): STAR single-end, 36 bp reads, --outWigType bedGraph, default --outWigNorm RPM,
+  signal from UNIQUE reads (Signal.Unique.str1), unstranded.
+- Unit = RPM: read coverage per base, per million uniquely mapped reads (check: 428 has 20,529,807 unique reads; one read = 0.04871 = 1e6/20.53e6).
+- Not fold over input; reads not extended to fragment length (36 bp pileups). Replicates are depth-normalised, so they share one scale.
+- STAR was run with RNA-seq settings (spliced alignment allowed); for 36 bp ChIP reads this hardly matters.
+
+Status: pooled run submitted (Slurm job 5682369); bigWigs, sheet rows and the final unit line follow when it finishes. Script: config/chromatin/nvec_pool_methylation.sbatch.
