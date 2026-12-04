@@ -16,7 +16,7 @@ JBrowse fetches remote track files (bigWig/BAM/GFF) directly from the tracks ser
 (`https://tracks.stowers.org:8080`). Because that is a *different origin* than the MOOP page, the
 browser enforces CORS: the tracks server's `Access-Control-Allow-Origin` must exactly match the
 MOOP page's origin (scheme + host + port). This coupling caused the 2026-07-09 outage — the page
-was `http://172.16.2.52` but the tracks allowlist was `https://172.16.2.52`, so every track fetch
+was `http://<web host IP>` but the tracks allowlist was `https://<web host IP>`, so every track fetch
 was blocked. It also means every browser must be able to resolve and reach `tracks.stowers.org`.
 
 A same-origin reverse proxy removes the whole class of problem: the browser fetches tracks from
@@ -24,7 +24,7 @@ MOOP's own origin (`/moop/tracks-proxy/...`), and MOOP forwards server-to-server
 No cross-origin request → no CORS, no preflight, no allowlist to keep in sync. Clients never resolve
 the tracks host.
 
-**External-launch payoff:** the forward hop (MOOP box → `172.16.2.31`) is internal and does not
+**External-launch payoff:** the forward hop (MOOP box → `<tracks server IP>`) is internal and does not
 depend on where users are. When MOOP gets a public IP, external users hit MOOP, JBrowse fetches
 same-origin, MOOP forwards internally. The tracks server can stay fully private — no public NAT,
 no internet exposure, no CORS change. The direct approach would need IT to reopen the tracks public
@@ -41,7 +41,7 @@ works and users don't have to remember `https`):
     # ^~ is REQUIRED: without it the `location ~ \.php$` regex captures tracks.php and hands it
     # to local PHP instead of proxying it.
     location ^~ /moop/tracks-proxy/ {
-        proxy_pass            https://172.16.2.31:8080/moop/;   # trailing /moop/ maps the prefix
+        proxy_pass            https://<tracks server IP>:8080/moop/;   # trailing /moop/ maps the prefix
         proxy_set_header      Host tracks.stowers.org;          # match the *.stowers.org cert
         proxy_ssl_server_name on;
         proxy_ssl_name        tracks.stowers.org;
@@ -150,7 +150,7 @@ lightweight per-request auth+mint; `tracks.php` needs no change.
    `200`). This is the entire access decision, made once per file request, tied to the live session.
 2. **nginx** — in the `location ^~ /moop/tracks-proxy/` block add:
    `auth_request /moop/track-auth;` · `auth_request_set $tok $upstream_http_x_track_token;` · a
-   capture of the path after the prefix · `proxy_pass https://172.16.2.31:8080/moop/api/jbrowse2/tracks.php?file=$captured&token=$tok;`
+   capture of the path after the prefix · `proxy_pass https://<tracks server IP>:8080/moop/api/jbrowse2/tracks.php?file=$captured&token=$tok;`
    Plus an internal `location = /moop/track-auth { internal; fastcgi_pass ...track_auth.php; }`.
 3. **`config.php` / `config-optimized.php`** — emit token-less URLs
    `/moop/tracks-proxy/<org>/<asm>/<type>/<file>` (drop the `?file=...&token=...` form). Same rewrite

@@ -37,7 +37,7 @@ must sit on the batched paths, not on the ones that fail today.
 
 ## Memory audit, 2026-10-27 (live site, real endpoints)
 
-How tested: real POSTs to `http://172.16.2.52/moop/…` (IP-range auto-login), worst realistic
+How tested: real POSTs to `http://<web host IP>/moop/…` (IP-range auto-login), worst realistic
 inputs, mostly Myotis myotis RS_100 (20,154 genes, 61,156 proteins) and Nematostella NV2 (24,526
 genes). A 502 in under ~1 s means the memory limit. CLI peak memory measured with
 `memory_get_peak_usage()` and `-d memory_limit=3G` (scratch harnesses, not committed).
@@ -126,7 +126,7 @@ node tests/js_smoke_tests.js >/dev/null; echo "js suite exit $?"
 for u in "tools/parent.php?organism=Nematostella_vectensis&uniquename=NV2g025877000.1" \
          tools/retrieve_sequences.php tools/moopmart.php tools/blast.php tools/search.php \
          css/display.css js/modules/gene-model-viewer.js; do
-  curl -s -o /dev/null -w "%{http_code}  $u\n" "http://172.16.2.52/moop/$u"
+  curl -s -o /dev/null -w "%{http_code}  $u\n" "http://<web host IP>/moop/$u"
 done
 git status --short
 ```

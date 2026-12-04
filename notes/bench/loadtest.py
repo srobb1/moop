@@ -25,10 +25,13 @@ usage:
     A previous cross-organism run took cache 12.2 GB -> 0.3 GB, and 2.5 hours later
     it had only recovered to 6.6 GB. Run it out of hours, and tell IT the window.
 """
-import argparse, json, subprocess, sys, time
+import argparse, json, os, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 
-BASE = "http://172.16.2.52/moop/tools/annotation_search_ajax.php"
+# The site to test, e.g. MOOP_BASE=http://<web host IP>/moop (no internal address kept in the repo).
+BASE = os.environ.get("MOOP_BASE", "").rstrip("/") + "/tools/annotation_search_ajax.php"
+if not BASE.startswith("http"):
+    raise SystemExit("Set MOOP_BASE, e.g. MOOP_BASE=http://<web host IP>/moop")
 GROUPS = "/var/www/html/moop/metadata/organism_assembly_groups.json"
 COUNTERS = ("workingset_refault_file", "workingset_restore_file", "pgmajfault",
             "pgscan_kswapd", "pgsteal_kswapd", "pswpout")

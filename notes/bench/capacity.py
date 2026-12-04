@@ -42,7 +42,7 @@ COMMANDS
       (server only) drop every organism database and BLAST index from the page cache, so
       the next run measures COLD. Verified with mincore, not assumed.
 
-  --base URL   site to test (default http://172.16.2.52/moop)
+  --base URL   site to test (default: $MOOP_BASE, e.g. http://<web host IP>/moop)
   --out DIR    where CSV/JSON results go (default ./capacity_results)
 
 !! SAFETY -- THIS CAN TAKE THE SITE DOWN (it did, 2026-10-23)
@@ -537,7 +537,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["list", "ladder", "burst", "mixed", "evict"])
     ap.add_argument("scenario", nargs="?")
-    ap.add_argument("--base", default="http://172.16.2.52/moop")
+    ap.add_argument("--base", default=os.environ.get("MOOP_BASE", ""))
     ap.add_argument("--out", default="capacity_results")
     ap.add_argument("--levels", default="1,2,4,6,8,10")
     ap.add_argument("--rounds", type=int, default=2)
@@ -552,6 +552,8 @@ def main():
     ap.add_argument("--duration", type=float, default=60)
     ap.add_argument("--allow-oom", action="store_true", help="lift the heavy-BLAST concurrency guard (see SAFETY)")
     a = ap.parse_args()
+    if not a.base.startswith("http"):
+        ap.error("give --base or set MOOP_BASE, e.g. http://<web host IP>/moop")
 
     if a.command == "list":
         for k in SCENARIOS:

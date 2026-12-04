@@ -26,14 +26,14 @@ Order of work, and why:
 - [x] IT: outside access to simrbase.stowers.org + cuttingclass.stowers.org (161.129.22.133) — works 11-19
 - [x] Phase B for simrbase + cuttingclass (11-19): links have no folder name, public_url set, simrbase-dev
       forwards, rate limits republished. No folder links on either home page; no-exec guard probed on both
-      new names (`.php` in images/ blocked, control ran). Old internal `172.16.2.52/moop/` now loads unstyled.
+      new names (`.php` in images/ blocked, control ran). Old internal `<web host IP>/moop/` now loads unstyled.
 - [x] IT: planosphere public DNS -> 161.129.22.133 (11-19 evening); Planosphere Phase B run: 0 folder links
       (was 38), tool links -> simrbase.stowers.org, guard identical + probe blocked. Internal DNS: Sofia says fine.
 - [x] DONE 11-24 (90f61eb0): scripts/render_compare.php works again since the sites moved to their own names (public_url host resolved to this machine's IP; public view = admin's "view as PUBLIC" preview, past Turnstile).
 - [x] smedgd.stowers.org (alias of planosphere) showed the Red Hat test page -> 302 to Planosphere's SmedGD
       page (/etc/nginx/conf.d/moop-smedgd.conf; staged in /home/smr/move_day/nginx/). Make it 301 once settled.
 - [x] CI red since 53162efc: also_paths test assumed ontology data; fixed in tests/smoke_tests.php.
-- [ ] Keep `172.16.2.31 tracks.stowers.org` in `/etc/hosts` through IT's DNS changes
+- [ ] Keep `<tracks server IP> tracks.stowers.org` in `/etc/hosts` through IT's DNS changes
 - [~] **Close out the move checklist (Sofia, 11-24).** notes/MOVE_SITE_TO_OWN_ADDRESS.md was last edited 11-11
       and never ticked after move day. Seen live 11-24: link_prefix "/" + Turnstile on (3 sites), /moop/ -> 308,
       host robots.txt without /moop/, Planosphere guard renamed 00-, no /moop/ links on the 3 home pages.
@@ -520,7 +520,7 @@ Planosphere
       kc_isoseq, wien_nvec200_v1, nv2g_blastx_20231129/...). MOOP's NV2 genes.gff has added names/notes, so it is not
       the cited file. Copy the originals (from $GENOMES / the old server) to a served "published files" place, then
       change the redirect `prefixes` rule for that folder to point at them instead of the Downloads page. **M**
-- [x] **DONE inside Stowers 11-23 (SELinux http_port_t 8888, firewalld 8888/tcp, /etc/nginx/conf.d/moop-endoatlas-8888.conf; curl -> 301 -> Endo-Atlas 200). LEFT: phone test FAILED 11-23 -- Stowers edge (public 161.129.22.133 -> 172.16.2.52) passes only 80/443; Sofia asking IT to open 8888 inbound.** **EndoAtlas old address http://simrbase.stowers.org:8888/ (He et al. 2023) (11-23):** a redirect works, but
+- [x] **DONE inside Stowers 11-23 (SELinux http_port_t 8888, firewalld 8888/tcp, /etc/nginx/conf.d/moop-endoatlas-8888.conf; curl -> 301 -> Endo-Atlas 200). LEFT: phone test FAILED 11-23 -- Stowers edge (public 161.129.22.133 -> <web host IP>) passes only 80/443; Sofia asking IT to open 8888 inbound.** **EndoAtlas old address http://simrbase.stowers.org:8888/ (He et al. 2023) (11-23):** a redirect works, but
       something must ANSWER on 8888 first -- a browser connects to port 8888 directly, so nginx on 80/443 never
       sees the request. Needs (root): an nginx block
       `server { listen 8888; listen [::]:8888; server_name simrbase.stowers.org;
@@ -731,7 +731,7 @@ Planosphere
       Glossary entry in simrbase + glossary.json.example; planosphere/cuttingclass glossaries are apache-
       owned -> add via Manage Glossary if wanted. NOT done: OMA-paired genes named by OTHER evidence (the
       "All N genes paired with human X" idea above) -- a later option.
-- [ ] **Internal addresses in the public repo (notes review 11-25).** 172.16.x addresses in 8 notes (CAPACITY_TEST,
+- [x] DONE 12-04 for the two real addresses (web host, tracks server): placeholders in notes/docs, scripts take MOOP_BASE or find the LAN IP, tests use 172.16.40.7. Still in git HISTORY (no rewrite); host names (cerebro, simrbasenew, /home/smr) left as they are. **Internal addresses in the public repo (notes review 11-25).** 172.16.x addresses in 8 notes (CAPACITY_TEST,
       SITE_WORK_LIST, TRACKS_PROXY; the rest now in notes/archive/) and 4 bench scripts (capacity.py, crossorg_ab.py,
       loadtest.py, persistence.py); 22 notes name cerebro, simrbasenew, /home/smr or *.stowers.org hosts. No passwords or
       keys. Moving files does not help (git history keeps them). Decide: leave, or edit them out going forward (history

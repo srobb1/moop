@@ -22,7 +22,10 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from quota import hard_evict
 
-BASE = "http://172.16.2.52/moop/tools/annotation_search_ajax.php"
+# The site to test, e.g. MOOP_BASE=http://<web host IP>/moop (no internal address kept in the repo).
+BASE = os.environ.get("MOOP_BASE", "").rstrip("/") + "/tools/annotation_search_ajax.php"
+if not BASE.startswith("http"):
+    raise SystemExit("Set MOOP_BASE, e.g. MOOP_BASE=http://<web host IP>/moop")
 ORGDIR = "/var/www/html/moop/organisms"
 
 

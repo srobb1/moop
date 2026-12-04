@@ -32,7 +32,7 @@ NV2g008254000.1  chr14:145121-148223 (-)  rc=0   0.05s  -> -0.120114    (warm)
 
 ### Correction to a stale note
 Earlier notes said *"MOOP can't reach tracks:8080 — firewalled."* **Wrong.**
-`https://172.16.2.31:8080/moop/` answers from MOOP in ~50 ms with a 403 from `tracks.php` (a real
+`https://<tracks server IP>:8080/moop/` answers from MOOP in ~50 ms with a 403 from `tracks.php` (a real
 reply — it's rejecting a token-less request, as designed). Use **`https://`**; plain `http://` to
 :8080 returns 400 (it's a TLS port). What MOOP genuinely *can't* do is **push files** to tracks —
 that still goes via cerebro.

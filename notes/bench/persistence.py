@@ -42,7 +42,10 @@ import argparse, json, os, subprocess, time
 from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 
-BASE = "http://172.16.2.52/moop/tools/annotation_search_ajax.php"
+# The site to test, e.g. MOOP_BASE=http://<web host IP>/moop (no internal address kept in the repo).
+BASE = os.environ.get("MOOP_BASE", "").rstrip("/") + "/tools/annotation_search_ajax.php"
+if not BASE.startswith("http"):
+    raise SystemExit("Set MOOP_BASE, e.g. MOOP_BASE=http://<web host IP>/moop")
 GROUPS = "/var/www/html/moop/metadata/organism_assembly_groups.json"
 LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "persistence.log")
 COUNTERS = ("workingset_refault_file", "workingset_restore_file", "pgmajfault")

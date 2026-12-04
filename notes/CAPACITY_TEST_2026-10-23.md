@@ -137,7 +137,7 @@ python3 capacity.py burst --users 8 --ramp 60 --loops 2             # the realis
 python3 capacity.py evict                                           # server only: cold cache
 ```
 
-From cerebro, add nothing — `--base` defaults to `http://172.16.2.52/moop`. At start-up it
+From cerebro, add nothing — `--base` defaults to `http://<web host IP>/moop`. At start-up it
 checks whether the site gives cerebro in-range access; if not, the bat/wallaby scenarios are
 skipped and only public Nematostella data is tested. Off the server there is no CPU/memory
 sampling — you get what a user feels, network included, which is the point of running there.

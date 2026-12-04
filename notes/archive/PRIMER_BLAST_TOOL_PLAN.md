@@ -448,7 +448,7 @@ is what the shared engine makes cheap.
 | `js/primer-blast.js` | source-list filter/selection (names are a contract with `includes/source-list.php`) |
 | `config/tools_config.php` | registered as `primer_blast` |
 
-**Verified live** (`http://172.16.2.52/moop/tools/primer_blast.php`, real POST, not a source diff):
+**Verified live** (`http://<web host IP>/moop/tools/primer_blast.php`, real POST, not a source diff):
 
 ```
 Genome: 2 products     7,742 bp  chr2:75,263,833–75,271,574   0 mm  forward + reverse

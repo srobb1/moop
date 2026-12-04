@@ -27,7 +27,7 @@ This doc covers the
 Manage Users, users.json relocation) is tracked separately — see the `project_admin_page_audit`
 and `project_manage_organisms_overhaul` memories — and it advanced #8 below.
 
-Method: headless Chrome walk of every public/tool page from `172.16.2.52` (IP_IN_RANGE
+Method: headless Chrome walk of every public/tool page from `<web host IP>` (IP_IN_RANGE
 auto-login), plus a PHP harness for the access-control assertion. 15 pages at desktop +
 375px mobile widths; checked console/JS errors, failed requests, leaked PHP notices,
 horizontal overflow, help affordances, and how the *same* datum renders across pages.
@@ -232,7 +232,7 @@ CLAUDE.md access-control section (contradicted by #3).
 - [x] **#17 🔒 SECURITY — JBrowse track tokens scoped to org/assembly, not track/file. FIXED via
   PER-FILE-BOUND TOKENS and DEPLOYED + VERIFIED LIVE 2026-07-13.**
   **Live proof (run from cerebro against tracks.stowers.org:8080 — MOOP itself can't reach the tracks
-  box; 172.16.2.31, ports firewalled):** legitimate token→its file = HTTP 206; same token replayed on
+  box; <tracks server IP>, ports firewalled):** legitimate token→its file = HTTP 206; same token replayed on
   a DIFFERENT file = HTTP 403 "Token does not authorize this file". Under the old code that replay
   would have been 206, so 403 also confirms the new tracks.php is the running code. Deploy was a
   one-time copy of `api/jbrowse2/tracks.php` + `lib/jbrowse/track_token.php` to
@@ -751,7 +751,7 @@ misleading; reword to note it is intentionally read-only to httpd_t.
 ## P. Second browser walk — performance, help, buttons (2026-08-04)
 
 Method: headless Chrome (puppeteer-core + the cached Chrome in `~/.cache/puppeteer`) over 17
-user-facing pages from `172.16.2.52`, plus `curl` for honest server-side timings. **All 17
+user-facing pages from `<web host IP>`, plus `curl` for honest server-side timings. **All 17
 returned 200 with zero console errors and zero failed requests** — the defects below are all
 things a green status code does not catch.
 
