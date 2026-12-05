@@ -19,15 +19,24 @@ SRC=/n/sci/SCI-003939-SBNVEC/bismark
 GENOME=/n/sci/SCI-004223-SBGENOMES/dev/smr_dev/moop/build_and_load_db/v2/data/Nematostella_vectensis/GCA_033964005.1/genome.fa
 MIN=5
 N=${SLURM_CPUS_PER_TASK:-8}
-W=$(pwd); mkdir -p work out gfolder
+W=$(pwd)
+# keep the previous result for comparison
+if [ -d out ] && [ ! -d out_v1 ]; then mv out out_v1; fi
+rm -f work/Nvec_pooled* work/pct.bg work/cov.bg
+mkdir -p work out gfolder
 ln -sf "$GENOME" gfolder/NV2.fa
 cut -f1,2 "$GENOME.fai" > work/chrom.sizes
+# M-bias (12-04, from the v1 run in out_v1/): R1 position 2 reads ~30% (others ~8-11%) in every run;
+# R2 positions 1-3 are off in every run, and in SRR042636, SRR060812, SRR063322 R2 positions 4-~30 read 0.1-2%
+# (rest of the read ~8%): library artefacts, not biology. Those positions are ignored below.
+declare -A IGN_R2=( [SRR042634]=3 [SRR042635]=3 [SRR042636]=30 [SRR060812]=30 [SRR063322]=30 )
 for d in 69 70 71 72 73; do
   b=$(ls $SRC/$d/*_1_bismark_bt2_pe.bam); run=$(basename $b _1_bismark_bt2_pe.bam)
   echo "== $run $(date)"
-  # Bismark output is name-ordered with mates together: dedup in paired mode
-  deduplicate_bismark -p --bam --output_dir work "$b"
-  bismark_methylation_extractor -p --no_overlap --gzip --parallel $((N/2)) --buffer_size 8G \
+  # Bismark output is name-ordered with mates together: dedup in paired mode (skipped if already done)
+  [ -s "work/${run}_1_bismark_bt2_pe.deduplicated.bam" ] || deduplicate_bismark -p --bam --output_dir work "$b"
+  bismark_methylation_extractor -p --no_overlap --ignore 2 --ignore_r2 "${IGN_R2[$run]}" \
+      --gzip --parallel $((N/2)) --buffer_size 8G \
       -o work "work/${run}_1_bismark_bt2_pe.deduplicated.bam"
 done
 echo "== pool $(date)"

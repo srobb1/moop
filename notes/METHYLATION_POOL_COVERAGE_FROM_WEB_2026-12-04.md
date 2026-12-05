@@ -98,3 +98,45 @@ no reads" caveat once a mask or coverage row is there.
 - STAR was run with RNA-seq settings (spliced alignment allowed); for 36 bp ChIP reads this hardly matters.
 
 Status: pooled run submitted (Slurm job 5682369); bigWigs, sheet rows and the final unit line follow when it finishes. Script: config/chromatin/nvec_pool_methylation.sbatch.
+
+## Compute's answer, part 2 (2026-12-05): pooled methylation tracks are live
+
+Sofia copied both bigWigs to the tracks server, added the sheet rows and set them up on MOOP (2026-12-05).
+Full methods and checks: `config/chromatin/NVEC_CHROMATIN_METHODS.md`. Script: `config/chromatin/nvec_pool_methylation.sbatch`
+(the run that is served: Slurm 5682681, with the M-bias fix below).
+
+### The tracks (NV2 tab, GCA_033964005.1/methylation/)
+
+| Track ID (file) | Name | Unit | For the picture |
+|---|---|---|---|
+| `Nvec_adult_methylation_pooled.CpG_pct_min5.bw` | Adult-WholeAnimal.bs.pooled.CpG_pct_min5 | percent methylated per CpG, **0-100** | the methylation row: scale **0-100 %**, purple |
+| `Nvec_adult_methylation_pooled.CpG_coverage.bw` | Adult-WholeAnimal.bs.pooled.CpG_coverage | reads per CpG (both strands) | optional coverage row (label "reads per CpG") |
+
+- One value per CpG: the two strands are joined (`coverage2cytosine --merge_CpG`), 5 runs of one adult sample pooled.
+- **Only CpGs with >= 5 reads carry a value in the % track. A blank = fewer than 5 reads (not measured), never 0 %.**
+  So the card's "0 also means no reads" caveat can go; a 0 in this track is a measured 0.
+- Coverage track: every CpG with any read; mean 6.9 reads per CpG. 4.75 M of 6.92 M covered CpGs have >= 5 reads.
+- Sheet `summary` of each row says the unit and the cut-off (for the track description).
+
+### What changed vs the first pooled run (12-04)
+- M-bias: read 1 position 2 read ~30 % methylated (others ~9 %), and in 3 of the 5 runs the first ~30 bases of read 2 read near 0 %:
+  library artefacts. Those positions are now ignored (`--ignore 2`, `--ignore_r2 3` or `30`). M-bias is flat afterwards (7-12 %).
+- Per-run CpG methylation now 8.2-10.5 % (was 6.6-10.4 %); per CpG the two runs agree (Pearson r = 0.995).
+- CHG / CHH: 0.07-0.13 % per run = bisulfite non-conversion (conversion >= 99.9 %). No non-CpG tracks made: nothing to show.
+
+### What the data look like (useful for the card's (i) text)
+- Gene bodies 11.7 %, promoters (1 kb upstream) 1.3 %, intergenic 2.8 % (mean of per-CpG values, CpGs >= 5 reads, NV2 genes).
+- Of 20,329 genes with >= 20 covered CpGs, ~60 % are below 10 %; the methylated ~40 % have a median of 34 %.
+  This is the known gene-body methylation of *Nematostella* (Zemach et al. 2010): expressed gene bodies methylated, promoters not.
+
+### The 5 per-run tracks (`SRR0xxxxx_1_bismark.bw`, grouped `combo/methylation_adult_whole_animal.json`)
+Compute recommends removing them (Sofia's call; check the sheet for what she did). They are technical splits of the same sample,
+not replicates; each has ~1.3 reads per CpG strand, so single-read 0/100 calls; strands separate; made in single-end mode;
+no M-bias handling (3 runs read low). Even redone, one run is too thin to read per CpG. If a row is removed, its combo track goes too.
+The per-CpG count table (`Nvec_pooled.CpG_report.merged_CpG_evidence.cov.gz`, methylated + unmethylated reads per CpG) can go
+on a downloads page if anyone wants raw numbers; say if you want it.
+
+### For the web side
+1. Gene page picture for NV2: add the `CpG_pct_min5` track, scale 0-100, unit "%"; coverage row optional.
+2. Drop the "0 also means no reads" caveat from the card's (i) text; say instead "blank = fewer than 5 reads".
+3. If the per-run tracks were removed: check nothing else (picture settings, combo lists) still points at them.
