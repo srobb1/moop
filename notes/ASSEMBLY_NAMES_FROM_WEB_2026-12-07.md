@@ -23,8 +23,8 @@ No brackets: the site adds "(accession)" itself.
 | Schmidtea_mediterranea | schMedS3h2 | (empty) | `schMedS3h2 haplotype 2` | same |
 | Notamacropus_eugenii | Tammar_Female_v7_Final_Haploid_plus_Y | (empty) | `Tammar T2T v7 female haploid + Y` | 9 sequences (chr1-7, X, Y); no MT or rRNA (Sofia 12-07: name kept to this) |
 | Notamacropus_eugenii | T2T_SIMR_ANNOT | (empty) | `Tammar T2T v7` | Short name, it has everything (Sofia 12-07): same chromosomes (identical N50, +24 kb) plus MT and rRNA = 11 sequences. Gene set T2T_SIMR_ANNOT_geneset vs T2T_helixer on the other. |
-| Romankenkius_sp | Romankenkius_au23-003 | ro03.kc1.ref | `ro03.kc1.ref isolate au23-003` | folder name = isolate |
-| Romankenkius_sp | Romankenkius_au23-39 | ro39.kc1.ref | `ro39.kc1.ref isolate au23-39` | folder name = isolate |
+| Romankenkius_sp | Romankenkius_au23-003 | ro03.kc1.ref | `ro03.kc1.ref isolate au23-003` | folder name = isolate (Sofia confirmed 12-07) |
+| Romankenkius_sp | Romankenkius_au23-39 | ro39.kc1.ref | `ro39.kc1.ref isolate au23-39` | folder name = isolate (Sofia confirmed 12-07) |
 | Phagocata_morgani | pmor_cc.ref | (empty) | `pmor_cc.ref isolate cuttingclass` | Trinity transcriptome (TRINITY_DN... ids). Sofia 12-07: "cc" = cuttingclass |
 | Phagocata_morgani | pmor.kc3.ref | (empty) | `pmor.kc3.ref isolate 3` | kc3 transcriptome. Sofia 12-07: isolate 3 for now |
 
