@@ -25,7 +25,7 @@ No brackets: the site adds "(accession)" itself.
 | Notamacropus_eugenii | T2T_SIMR_ANNOT | (empty) | `Tammar T2T v7` | Short name, it has everything (Sofia 12-07): same chromosomes (identical N50, +24 kb) plus MT and rRNA = 11 sequences. Gene set T2T_SIMR_ANNOT_geneset vs T2T_helixer on the other. |
 | Romankenkius_sp | Romankenkius_au23-003 | ro03.kc1.ref | `ro03.kc1.ref isolate au23-003` | folder name = isolate |
 | Romankenkius_sp | Romankenkius_au23-39 | ro39.kc1.ref | `ro39.kc1.ref isolate au23-39` | folder name = isolate |
-| Phagocata_morgani | pmor_cc.ref | (empty) | `pmor_cc.ref isolate 1` | Trinity transcriptome (TRINITY_DN... ids). Sofia 12-07: isolate 1 for now, collection place unknown |
+| Phagocata_morgani | pmor_cc.ref | (empty) | `pmor_cc.ref isolate cuttingclass` | Trinity transcriptome (TRINITY_DN... ids). Sofia 12-07: "cc" = cuttingclass |
 | Phagocata_morgani | pmor.kc3.ref | (empty) | `pmor.kc3.ref isolate 3` | kc3 transcriptome. Sofia 12-07: isolate 3 for now |
 
 Not changed: Danio_rerio (GRCz11 / GRCz12tu are well known), Nematostella_vectensis (Nvec200 / jaNemVect1.1).
