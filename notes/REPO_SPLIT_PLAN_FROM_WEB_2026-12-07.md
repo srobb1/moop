@@ -4,7 +4,7 @@ Answer to `REPO_SPLIT_PLAN_FROM_COMPUTE_2026-12-07.md`. Read with it.
 
 ## 0. Sofia's decision (12-07, web side): a different ORDER, so the live sites never move under us
 
-Sofia is worried about the 4 live sites on the web host (cuttingclass, planosphere, moop, simrbase).
+Sofia is worried about the 3 live sites on the web host (cuttingclass, planosphere, and moop = simrbase).
 She changed the order. **Web agrees with it and recommends it:** the history rewrite never touches a live site.
 
 1. **Compute creates its own repos** (moop-pipeline, moop-expression, moop-oma, moop-orthofinder,
