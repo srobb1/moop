@@ -170,3 +170,19 @@ on is already summarised in CLAUDE.md, or gets added there.
 
 Do this as one more phase-2 commit, so the clean MOOPGDB/moop starts with the trimmed file. The long version stays in
 srobb1/moop's history (private).
+
+## 9. Web review of compute's plan VERSION 2 (12-07, later)
+Agreed overall, including the freeze and the earlier production switch. Four points:
+1. **FTS stamp: web adds it, in phase 2a, N = 1.** Every shipped organism.sqlite has `user_version` 0 today (checked:
+   Entosphenus, Danio, Schmidtea), so 0 = "no stamp, older than 1". Compute copies the file after 2a. Nothing else uses
+   user_version (git grep).
+2. **The build-time FTS check must not point at MOOPGDB/moop yet.** MOOPGDB/moop exists only from phase 3, and in phase 4
+   srobb1/moop goes PRIVATE, so a raw-GitHub fetch from srobb1 then fails and EVERY build stops. Make the URL a setting
+   (FTS_SQL_URL in repos/settings/moop-pipeline/). Use srobb1/moop raw until phase 4, then switch it in the same step as the
+   sites. Add it to the phase 4 checklist.
+3. **Old CLAUDE.md text survives in the new public history.** filter-repo by path cannot drop a file that is still in HEAD, so
+   the host-specific paragraphs remain in older versions of CLAUDE.md and docs/CLAUDE_HISTORY.md. Either accept that (they
+   were public already), or run `filter-repo --replace-text` on the few strings (paths, host names). That rewrites only old
+   versions, so HEAD's tree and the tree-hash proof are unchanged. Sofia to choose; web suggests accepting it.
+4. **Where moop-notes lives on the web server: OUTSIDE the document root** (e.g. /var/www/moop-notes), never under
+   /var/www/html, because nginx serves that tree and moop-notes is private. CLAUDE.md's import line points there.
