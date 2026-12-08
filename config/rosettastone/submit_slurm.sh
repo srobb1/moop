@@ -5,7 +5,7 @@
 #
 #   1. step 01                      one job (prepares every reference)
 #   2. steps 02, 02a, 03            an array: one task per query/probe set, all references
-#   3. steps 04, 05 and crosswalk   one job, after every task in 2 has succeeded
+#   3. steps 04, 05, 06 and crosswalk   one job, after every task in 2 has succeeded
 # Only the named sets are submitted in 2 if any are given; step 3 always combines all sets.
 # Tasks whose outputs are already up to date finish in seconds, so resubmitting after adding
 # a gene set only does real work for the new set.
@@ -75,6 +75,6 @@ j1=$(sub "rs01_$sp" -o "$RUN/01_%j.out" -- "$RP -s 01")
 arr="1-$n"; [ -n "$MAXPAR" ] && arr="$arr%$MAXPAR"
 j2=$(sub "rs02_$sp" --array="$arr" --dependency="afterok:$j1" -o "$RUN/02_%A_%a.out" -- \
      "set=\$(sed -n \"\${SLURM_ARRAY_TASK_ID}p\" $(printf %q "$RUN/sets.txt")); $RP -s 02,02a,03 \"\$set\"")
-j3=$(sub "rs04_$sp" --dependency="afterok:$j2" -o "$RUN/04_%j.out" -- "$RP -s 04,05,crosswalk")
+j3=$(sub "rs04_$sp" --dependency="afterok:$j2" -o "$RUN/04_%j.out" -- "$RP -s 04,05,06,crosswalk")
 log "submitted $sp: prepare $j1 -> $n set task(s) $j2 -> combine + crosswalk $j3"
 log "logs: $RUN"

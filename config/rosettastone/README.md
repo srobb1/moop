@@ -32,7 +32,9 @@ rosettastone/
 │   ├── count_overlaps.py         longest overlap and exact-exon matches per gene/sequence
 │   ├── 04_filter_mappings.sh     -> filtered/<ref>_mappings.txt, <ref>_unlinked.txt
 │   ├── unlinked_status.py        why each sequence step 04 does not keep did not map, where it aligned
-│   └── 05_make_aliases.sh        -> aliases/aliases.txt
+│   ├── 05_make_aliases.sh        -> aliases/aliases.txt
+│   ├── 06_make_tracks.sh         -> tracks/: JBrowse GFF3 tracks + track sheet rows
+│   └── alignments_to_track_gff3.py  SAM/PSL -> GFF3 match/match_part (step 06)
 ├── crosswalk/
 │   └── build_crosswalk.sh        mappings + aliases -> crosswalk.sqlite
 └── examples/
@@ -152,6 +154,8 @@ is used only for the IDs in `CROSSWALK_FALLBACK_IDS` that the genome mapping doe
 | `filtered/<ref>_mappings.txt`: gene_id, target_id, transcriptome (set), max_overlap, exon_overlap | 04 |
 | `filtered/<ref>_unlinked.txt` (per set in `<ref>_unlinked/`): set, id, reason, seqid, start, end, strand | 04 |
 | `aliases/aliases.txt` | 05 |
+| `tracks/<Org>/<assembly>/<ref gene set>/gff/rosettastone/<set>.gff3.gz` (+ `.tbi`) | 06 |
+| `tracks/<Org>.<assembly>.track_sheet_rows.tsv`, `tracks/COPY_TO_TRACKS_SERVER.txt` | 06 |
 | `crosswalk/crosswalk.sqlite` | crosswalk |
 | `rosettastone.plan.txt`, `runs/<timestamp>/` | what was run; SLURM logs |
 
@@ -163,6 +167,25 @@ CDS lines' `Parent=` in `genes.gff`). Step 03 intersects those blocks with the r
 exactly. Non-coding transcripts and non-coding reference genes therefore get no mapping. Probes are compared with
 exons (`exons.gtf`), since they sit mostly in 3' UTRs. All probe overlaps are kept. Very short sequences (under
 ~100 bp, e.g. tRNAs) rarely align with minimap2; give them as probe sets instead.
+
+## Tracks (step 06)
+
+Methods. Each set's alignments to each reference genome become one JBrowse track (GFF3, sorted, bgzip +
+tabix; htslib 1.23.1), so the evidence behind every crosswalk link can be seen in the browser:
+- Transcript sets: the step 02 minimap2 alignment (`-ax splice:hq`, splice junctions from the reference gene
+  models) of the **whole** transcript, primary alignment only (one per transcript). Not the CDS-clipped GFF
+  step 03 uses, so UTRs show. One `match` per transcript, one `match_part` per exon (blocks split at introns).
+- Probe sets: every step 02a pblat hit (minIdentity 95, minScore 30); PSL blocks closer than 20 bp merged.
+- Each `match` carries `Name` (the sequence id, searchable), `Target`, `identity` (matching bases / aligned +
+  inserted + deleted bases, %) and `coverage` (aligned query bases / query length, %). No cut on either.
+- Left out per reference: MOOP gene sets on the reference's own assembly (they have their own gene tracks).
+  Other assemblies' gene sets, transcriptomes, ESTs, NCBI sets and probes are all kept.
+
+The folder `tracks/<Org>/` has the tracks server's layout (`<Org>/<assembly>/<gene set>/gff/...`); copy it with
+the rsync in `tracks/COPY_TO_TRACKS_SERVER.txt`, then paste `tracks/<Org>.<assembly>.track_sheet_rows.tsv` into
+the organism's tab of the track sheet (TRACK_ID layout; CATEGORY `RosettaStone Mapping`, ACCESS `ADMIN`
+until the tracks may be seen -- `TRACK_CATEGORY`, `TRACK_ACCESS`, `TRACK_ANALYST`, `TRACK_URL_BASE`, `TRACK_SERVER`
+change these). Added 2026-12-08.
 
 ## The crosswalk on its own
 

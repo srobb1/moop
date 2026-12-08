@@ -14,6 +14,7 @@
 #   -s STEPS   comma-separated steps to run (default: all, in order):
 #              01  prepare references        02  align query sets        02a align probe sets
 #              03  overlaps                  04  filter mappings         05  aliases
+#              06  JBrowse tracks + track sheet rows (tracks/; copy to the tracks server by hand)
 #              crosswalk  build crosswalk.sqlite
 #   set ...    limit steps 02-03 to these sets
 #
@@ -28,7 +29,7 @@ if [ ! -f "$PIPELINE_DIR/scripts/lib.sh" ] && [ -f "${SLURM_SUBMIT_DIR:-}/script
 fi
 source "$PIPELINE_DIR/scripts/lib.sh"
 
-CONF=; STEPS=01,02,02a,03,04,05,crosswalk; SETS=(); PLAN=
+CONF=; STEPS=01,02,02a,03,04,05,06,crosswalk; SETS=(); PLAN=
 while [ $# -gt 0 ]; do
     case $1 in
         -c) CONF=$2; shift 2 ;;
@@ -62,5 +63,6 @@ run 02a       scripts/02a_align_probes.sh "${SETS[@]}"
 run 03        scripts/03_overlaps.sh "${SETS[@]}"
 run 04        scripts/04_filter_mappings.sh
 run 05        scripts/05_make_aliases.sh
+run 06        scripts/06_make_tracks.sh
 run crosswalk crosswalk/build_crosswalk.sh
 log "pipeline done: $OUT_DIR"
