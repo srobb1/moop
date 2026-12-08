@@ -224,6 +224,14 @@ CREATE INDEX temp.rel_sid ON rel (sset, id);
 CREATE INDEX temp.rel_ref ON rel (run, refset, ref_id);
 CREATE INDEX temp.rel_id  ON rel (run, id);
 
+-- 2a. an alias whose source is no set of this crosswalk can never resolve (e.g. Smed dd_Smed_v6 aliases while
+--     MOOP calls that set ddv6, live until 12-08): list them; the script stops below (fix ALIAS_SOURCE_RENAME)
+.output '$work/alias_unknown.tsv'
+SELECT aset, COUNT(*) FROM al
+ WHERE aset NOT IN (SELECT sset FROM rel UNION SELECT sset FROM ul UNION SELECT bset FROM bl)
+ GROUP BY aset ORDER BY aset;
+.output stdout
+
 -- 2. aliases, repeated so aliases of aliases resolve
 CREATE TEMP VIEW aliasrows AS
 SELECT r.run, r.refset, r.ref_id, a.aset, a.alias
@@ -346,6 +354,10 @@ INSERT INTO meta (key, value) VALUES
   ('sources', (SELECT COUNT(DISTINCT source) FROM map)),
   ('unlinked', (SELECT COUNT(*) FROM unlinked));
 SQL
+if [ -s "$work/alias_unknown.tsv" ]; then
+    die "alias sources that are no set of this crosswalk (none of their aliases can resolve; rename them with ALIAS_SOURCE_RENAME old=new):
+$(sed 's/^/    /; s/\t/: /; s/$/ aliases/' "$work/alias_unknown.tsv")"
+fi
 sqlite3 "$tmp" 'VACUUM;'
 
 check=$(sqlite3 "$tmp" 'PRAGMA integrity_check;')

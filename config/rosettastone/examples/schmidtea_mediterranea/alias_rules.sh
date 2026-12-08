@@ -82,7 +82,9 @@ fi
 
 # NCBI protein accessions -> nucleotide accession, with and without ".1"
 smed_ncbi_prot() {   # smed_ncbi_prot SUFFIX TYPE
-    grep -v nuc_id "${IN[@]}" | perl -p -e "s/(.+)\t(.+)\t(.+)/\$1$1\t\$3\tncbi\t$2/" \
+    ## UniProt-only entries (nuc_id "UniProtKB:locus NOTUM_SCHMD, ...") have no nucleotide accession to point at:
+    ## left out (before 12-08 they became 6 junk lines with the rule name as source).
+    grep -v -e nuc_id -e 'UniProtKB:locus' "${IN[@]}" | perl -p -e "s/(.+)\t(.+)\t(.+)/\$1$1\t\$3\tncbi\t$2/" \
         | perl -p -e 's/embl //' | perl -p -e 's/UniProtKB:locus (.+?),.+\t/$1\t/' \
         | perl -p -e 's/REFSEQ: //' | sort -u
 }
