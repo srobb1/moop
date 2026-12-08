@@ -84,6 +84,17 @@ ds_genome_kind() {
              END { print (n > 0 && hit > n / 2) ? "transcriptome" : "genome" }'
 }
 
+# ds_label <assembly>/<geneset>: the name a gene set goes by in the crosswalk (hub and source
+# names). The gene set name when no other assembly of the organism has a gene set of that name;
+# else "<assembly>_<geneset>" (e.g. Entosphenus ETRf + ETRm both have HELIXER_2026 and MAKER_2020),
+# since only the assembly + gene set pair is unique. MOOP's site config maps each name to its
+# gene_set + assembly; crosswalk/check_crosswalk.py applies the same rule.
+ds_label() {
+    local asm=${1%%/*} name=${1#*/} n
+    n=$(ds_genesets "$SPECIES_DIR" | cut -f1 | awk -F/ -v g="$name" '$2 == g' | wc -l)
+    if [ "$n" -gt 1 ]; then echo "${asm}_$name"; else echo "$name"; fi
+}
+
 # ds_resolve SPEC: "<assembly>/<geneset>" for SPEC given as either that or a unique <geneset>
 ds_resolve() {
     local spec=$1 hits
@@ -129,11 +140,11 @@ load_datastore() {
     fi
     for kv in ${REFERENCE_HUBS:-}; do hubmap[${kv%%=*}]=${kv#*=}; done
     for gs in "${refs[@]}"; do
-        name=${gs#*/}; asm=${gs%%/*}
+        name=$(ds_label "$gs"); asm=${gs%%/*}
         annot=$SPECIES_DIR/$gs/genes.gtf; [ -s "$annot" ] || annot=$SPECIES_DIR/$gs/genes.gff
         hub=${hubmap[$name]:-$name}
         t2g=$SPECIES_DIR/$gs/transcript2gene.txt
-        moop_mode && t2g=$(moop_t2g "$name")
+        moop_mode && t2g=$(moop_t2g "$gs" "$name")
         REFERENCES+=("$name | $SPECIES_DIR/$asm/genome.fa | $annot | $hub | $t2g")
     done
     # gene sets to map: MAP_GENESETS = active (default) | all | none | list; minus EXCLUDE_GENESETS
@@ -147,24 +158,27 @@ load_datastore() {
     for spec in ${EXCLUDE_GENESETS:-}; do excl[$(ds_resolve "$spec")]=1; done
     for gs in "${maps[@]}"; do
         [ -z "${excl[$gs]:-}" ] || continue
-        DS_QUERY+=("${gs#*/}|$SPECIES_DIR/$gs/transcript.nt.fa")
+        DS_QUERY+=("$(ds_label "$gs")|$SPECIES_DIR/$gs/transcript.nt.fa")
     done
 }
 
-# moop_t2g GENESET: write (if stale) and print $OUT_DIR/moop_t2g/GENESET.txt, transcript<TAB>gene
-# for that gene set, straight from organism.sqlite (the IDs exactly as MOOP loaded them)
+# moop_t2g <assembly>/<geneset> LABEL: write (if stale) and print $OUT_DIR/moop_t2g/LABEL.txt,
+# transcript<TAB>gene for that gene set, straight from organism.sqlite (the IDs exactly as MOOP
+# loaded them). The build folder's assembly dirs are genome.genome_accession; both are matched,
+# as two assemblies may have a gene set of the same name.
 moop_t2g() {
-    local gs=$1 out=$OUT_DIR/moop_t2g/$1.txt
+    local asm=${1%%/*} gs=${1#*/} out=$OUT_DIR/moop_t2g/$2.txt
     if [ ! -s "$out" ] || [ "$MOOP_DB" -nt "$out" ]; then
         mkdir -p "$OUT_DIR/moop_t2g"
         sqlite3 -separator $'\t' "file:$MOOP_DB?mode=ro" "
             SELECT c.feature_uniquename, p.feature_uniquename
               FROM feature c JOIN feature p ON p.feature_id = c.parent_feature_id
               JOIN gene_set g ON g.gene_set_id = c.gene_set_id
-             WHERE g.gene_set_name = '$gs' AND p.feature_type = 'gene'
+              JOIN genome a ON a.genome_id = g.genome_id
+             WHERE g.gene_set_name = '$gs' AND a.genome_accession = '$asm' AND p.feature_type = 'gene'
                AND c.feature_type IN ('mRNA', 'transcript')
              ORDER BY 2, 1" > "$out.tmp" || die "cannot read $MOOP_DB"
-        [ -s "$out.tmp" ] || die "$MOOP_DB has no transcripts for gene set $gs"
+        [ -s "$out.tmp" ] || die "$MOOP_DB has no transcripts for gene set $asm/$gs"
         mv "$out.tmp" "$out"
     fi
     echo "$out"

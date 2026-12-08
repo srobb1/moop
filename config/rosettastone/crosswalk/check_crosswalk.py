@@ -4,7 +4,9 @@
 Usage: check_crosswalk.py CROSSWALK.sqlite ORGANISM.sqlite [--own 0.9] [--partial 0.1]
 
 MOOP's gene set names (organism.sqlite gene_set.gene_set_name) are the names everything else
-must use. For every hub (by its ref_ids) and every source (by its accessions) this finds the MOOP
+must use. A gene set name found on more than one assembly of the organism goes by
+"<genome_accession>_<gene_set_name>" instead (only that pair is unique; the same rule as ds_label in
+scripts/lib.sh). For every hub (by its ref_ids) and every source (by its accessions) this finds the MOOP
 gene set holding most of its IDs:
 
   FAIL     >= --own of the IDs are features of gene set GS, but the name is not GS (a hub) or
@@ -36,9 +38,14 @@ def main():
     print(f"crosswalk format: {fmt[0] if fmt else 'MISSING'}")
 
     db.executescript("""
+        CREATE TEMP TABLE labels AS
+          SELECT g.gene_set_id,
+                 CASE WHEN (SELECT COUNT(*) FROM o.gene_set d WHERE d.gene_set_name = g.gene_set_name) > 1
+                      THEN a.genome_accession || '_' || g.gene_set_name ELSE g.gene_set_name END AS label
+            FROM o.gene_set g JOIN o.genome a USING (genome_id);
         CREATE TEMP TABLE f AS
-          SELECT DISTINCT f.feature_uniquename AS id, gs.gene_set_name AS gs
-            FROM o.feature f JOIN o.gene_set gs USING (gene_set_id)
+          SELECT DISTINCT f.feature_uniquename AS id, l.label AS gs
+            FROM o.feature f JOIN labels l USING (gene_set_id)
            WHERE f.feature_type IN ('gene', 'mRNA', 'transcript');
         CREATE INDEX temp.f_id ON f (id);
         CREATE TEMP TABLE items AS
@@ -52,7 +59,7 @@ def main():
     for k, n, gs, c in db.execute("""SELECT i.kind, i.name, f.gs, COUNT(DISTINCT i.id)
                                        FROM items i JOIN f ON f.id = i.id GROUP BY 1, 2, 3"""):
         hits.setdefault((k, n), []).append((c, gs))
-    moop_sets = [r[0] for r in db.execute("SELECT gene_set_name FROM o.gene_set ORDER BY 1")]
+    moop_sets = [r[0] for r in db.execute("SELECT label FROM labels ORDER BY 1")]
 
     fails = 0
     owners = {}
