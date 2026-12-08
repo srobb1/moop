@@ -1,0 +1,34 @@
+# Crosswalk source labels for Schmidtea_mediterranea (write_crosswalk_meta.py; build_crosswalk.sh key CROSSWALK_SOURCES).
+# source<TAB>label<TAB>ids -- ids only where the worked-out type is wrong (genes|transcripts|proteins|probes|other).
+# Seeded 2026-12-08 from web's notes/CROSSWALK_LABELS_FROM_WEB_2026-12-08.tsv (labels visitors see). The site's admin can override labels.
+source	label	ids
+schMedS3h1_WBPS19	Rink lab, H1 gene models (schMedS3 h1, WormBase ParaSite)	
+schMedS3h1_WBPS19_transcripts	Rink lab, H1 transcript models (schMedS3 h1, WormBase ParaSite)	
+schMedS3h2_WBPS19	Rink lab, H2 gene models (schMedS3 h2, WormBase ParaSite)	
+schMedS3h2_WBPS19_transcripts	Rink lab, H2 transcript models (schMedS3 h2, WormBase ParaSite)	
+schMedA2h1_orig	schMedA2 h1 transcript models (GCA_057920485.1)	
+schMedA2h2_orig	schMedA2 h2 transcript models (GCA_057920495.1)	
+smed_20140614	Sánchez Alvarado lab, smed_20140614 (SMED3), 2014	transcripts
+ddv6	Rink lab, Dresden v6 (PlanMine)	
+dd_Smed_v4	Rink lab, Dresden v4 (PlanMine)	
+dd_Smes_v1	Rink lab, SMES v1 (PlanMine)	
+dd_Smes_v2	Rink lab, SMES v2 transcripts (PlanMine)	
+PRJNA12585.WBPS16	Asexual genome transcript models, mk4 (WormBase ParaSite WBPS16)	
+ox_Smed_v2	Aboobaker lab, Kao et al. v5, 2013 (PlanMine)	
+mu_Smed_v1	Bartscherer lab, Sandmann et al., 2011 (PlanMine)	
+uc_Smed_v2	Newmark lab, Rouhana et al., 2012 (PlanMine)	
+newmark_ests	Newmark lab ESTs, Rouhana et al., 2012	
+GPL10652	Newmark lab, NimbleGen 385k array, 2010	probes
+GPL15192	Newmark lab, Smed1 CombiMatrix array, Forsthoefel et al., 2012	probes
+GPL15193	Newmark lab, Smed2 CombiMatrix array, Forsthoefel et al., 2012	probes
+SmedAsxl_pearson_GAKN01	Pearson lab, Currie et al., 2013 (GAKN01)	
+to_Smed_v2	Pearson lab, Labbé et al., 2012 (PlanMine)	
+be_Smed_v2	Rajewsky lab, Adamidi et al., 2011 (PlanMine)	
+bo_Smed_v1	Reddien lab, Srivastava et al., 2014 (PlanMine)	
+GPL14150	Reddien lab, microarray, Wenemoser et al., 2012	probes
+GPL14150_gene_models	Reddien lab, gene models, Wenemoser et al., 2012	
+SmedAsxl_ww_GCZZ01	Sánchez Alvarado lab, asexual transcriptome GCZZ01, 2015	
+SmedSxl_ww_GDAG01	Sánchez Alvarado lab, sexual transcriptome GDAG01, 2015	
+GPL18465	Sánchez Alvarado lab, Agilent smed_v2 array, 2014	probes
+ka_Smed_v1	Sánchez Alvarado lab, PRJNA215411, 2013 (PlanMine)	
+smed_ncbi_20240424	NCBI Nucleotide, S. mediterranea (2024-04-24)	

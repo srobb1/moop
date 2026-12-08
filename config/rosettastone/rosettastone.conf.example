@@ -64,6 +64,13 @@ OUT_ROOT=/path/to/rosettastone_output
 # ================================================================ crosswalk
 CROSSWALK_ORGANISM=        # MOOP organism folder; empty = the SPECIES_DIR folder name
 CROSSWALK_OUT=             # empty = $OUT_DIR/crosswalk/crosswalk.sqlite
+# The crosswalk describes its own sources to the site (meta 'sources', crosswalk/write_crosswalk_meta.py).
+# CROSSWALK_SOURCES: tab-separated source<TAB>label<TAB>[ids] -- a label per source, and an ids type
+# (genes|transcripts|proteins|probes|other) only where the worked-out one is wrong (e.g. a transfer hub of
+# transcripts). Empty = default labels. CROSSWALK_AMBIGUOUS_IDS: optional JSON copied to meta 'ambiguous_ids'
+# (examples/schmidtea_mediterranea/ambiguous_ids.json).
+CROSSWALK_SOURCES=
+CROSSWALK_AMBIGUOUS_IDS=
 # Mapped sets to publish as hubs of their own, besides the references. Each ID inherits the
 # mappings of the reference gene it overlaps best (one per reference; ties all kept). Use it
 # for an older gene set that people still cite.

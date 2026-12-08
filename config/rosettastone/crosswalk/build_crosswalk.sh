@@ -45,6 +45,10 @@
 #      FASTA, i.e. a map or unlinked accession), one row per member; aliases of aliases are followed to
 #      the primary id. kind = synonym (names one primary id) or group (names several: a locus or contig
 #      name), set by counting. rule = step 05's rule name(s). map and unlinked hold primary ids only.
+#   7. meta 'sources' (the file describes its own sources: hub, ids type, MOOP assembly + gene set, a hub's
+#      transcripts source, label) and, when given, meta 'ambiguous_ids': crosswalk/write_crosswalk_meta.py,
+#      from the config keys CROSSWALK_SOURCES (source<TAB>label<TAB>[ids] file) and CROSSWALK_AMBIGUOUS_IDS
+#      (JSON file), the probe sets and REFERENCE_TRANSCRIPT_SOURCES.
 # Output: the crosswalk/2 format (MOOP docs/CROSSWALK_FORMAT.md). Hub names must match MOOP's
 # 'crosswalk' configuration. Needs bash, awk and sqlite3 >= 3.25. Builds next to the output and
 # moves it into place only when complete.
@@ -409,7 +413,7 @@ INSERT INTO meta (key, value) VALUES
   ('rows', (SELECT COUNT(*) FROM map)),
   ('accessions', (SELECT COUNT(DISTINCT accession_lc) FROM map)),
   ('genes', (SELECT COUNT(DISTINCT ref_id) FROM map)),
-  ('sources', (SELECT COUNT(DISTINCT source) FROM map)),
+  ('source_count', (SELECT COUNT(DISTINCT source) FROM map)),
   ('unlinked', (SELECT COUNT(*) FROM unlinked)),
   ('aliases', (SELECT COUNT(DISTINCT alias_lc || char(9) || source) FROM alias)),
   ('alias_groups', (SELECT COUNT(DISTINCT alias_lc || char(9) || source) FROM alias WHERE kind = 'group'));
@@ -426,6 +430,26 @@ sqlite3 "$tmp" 'VACUUM;'
 
 check=$(sqlite3 "$tmp" 'PRAGMA integrity_check;')
 [ "$check" = "ok" ] || die "integrity check failed: $check"
+
+# 7. meta 'sources' (+ 'ambiguous_ids'): the file describes its own sources for the site
+need python3
+meta_args=()
+[ -n "${MOOP_DB:-}" ] && meta_args+=(--organism-db "$MOOP_DB")
+if [ -n "${CROSSWALK_SOURCES:-}" ]; then
+    [ -r "$CROSSWALK_SOURCES" ] || die "cannot read CROSSWALK_SOURCES $CROSSWALK_SOURCES"
+    meta_args+=(--sources "$CROSSWALK_SOURCES")
+fi
+if [ -n "${CROSSWALK_AMBIGUOUS_IDS:-}" ]; then
+    [ -r "$CROSSWALK_AMBIGUOUS_IDS" ] || die "cannot read CROSSWALK_AMBIGUOUS_IDS $CROSSWALK_AMBIGUOUS_IDS"
+    meta_args+=(--ambiguous-ids "$CROSSWALK_AMBIGUOUS_IDS")
+fi
+for p in "${PROBES[@]}"; do meta_args+=(--probe "$p"); done
+for x in "${REFS[@]}"; do
+    IFS='|' read -r name hub _ _ <<< "$x"
+    [ -n "${TXLABEL[$name]:-}" ] && meta_args+=(--transcripts "$hub=${TXLABEL[$name]}")
+done
+python3 "$RS_HOME/crosswalk/write_crosswalk_meta.py" "$tmp" "${meta_args[@]}" \
+    || die "could not write meta 'sources' (see above)"
 
 if [ -n "$TSVDIR" ]; then
     mkdir -p "$TSVDIR"
@@ -451,7 +475,7 @@ fi
 chmod 664 "$tmp"
 mv "$tmp" "$out"
 trap 'rm -rf "$work"' EXIT
-sqlite3 "$out" "SELECT key || ': ' || value FROM meta WHERE key IN ('format','hubs','rows','accessions','genes','sources','unlinked','aliases','alias_groups');"
+sqlite3 "$out" "SELECT key || ': ' || value FROM meta WHERE key IN ('format','hubs','rows','accessions','genes','source_count','unlinked','aliases','alias_groups');"
 echo "wrote $out"
 
 # MOOP mode: also put it where copy2moop ships it, the organism's build folder ($SPECIES_DIR/crosswalk.sqlite

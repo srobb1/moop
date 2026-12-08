@@ -1,0 +1,21 @@
+{
+ "pattern": "/^contig\\d+$/i",
+ "assemblies": {
+  "newmark_ests": [
+   "newmark_ests",
+   "uc_Smed_v2"
+  ],
+  "se3": [
+   "GPL10652",
+   "GPL15192",
+   "GPL15193"
+  ]
+ },
+ "papers": {
+  "20844018": "se3",
+  "23079596": "se3",
+  "27612384": "newmark_ests",
+  "28434803": "newmark_ests",
+  "29674431": "newmark_ests"
+ }
+}
