@@ -42,9 +42,23 @@ if rule ddv4_truncate "$Q/dd_Smed_v4.nt"; then
     heads | perl -p -e 's/>dd_Smed_v4_(\d+)_(\d+)_(\d+) .*/dd_$1\tdd_Smed_v4_$1_$2_$3\tdd_Smed_v4\ttruncate/' | sort -u >> "$AL/rules/ddv4_truncate.txt"
 fi
 
-# dd_Smed_v4 names cited with a _0_1 suffix the file does not have
+# dd_Smed_v4 transcripts as papers cite them: dd_N_0_1 = dd_Smed_v4_N_0_1, ONE transcript (Sofia, 2026-12-08).
+# Before 12-08 every transcript of locus N got dd_N_0_1, so dd_N_0_1 reached all genes of a mixed locus.
+# A locus with no _0_1 transcript: dd_N_0_1 -> its only transcript; with several, no dd_N_0_1 alias at all
+# (an id that hits several transcripts of a mixed locus is worse than no match).
 if rule ddv4_rename "$Q/dd_Smed_v4.nt"; then
-    heads | perl -p -e 's/>(dd_Smed_v4_)(\d+)(_\d+_\d+) .*/dd_$2_0_1\t$1$2$3\tdd_Smed_v4\tddv4_rename/' | sort -u >> "$AL/rules/ddv4_rename.txt"
+    heads | perl -ne '
+        next unless /^>(dd_Smed_v4_(\d+)_\d+_\d+)(?:\s|$)/;
+        my ($id, $locus) = ($1, $2);
+        push @{ $tx{$locus} }, $id;
+        END {
+            for my $locus (sort { $a <=> $b } keys %tx) {
+                my @ids = @{ $tx{$locus} };
+                my ($one) = grep { $_ eq "dd_Smed_v4_${locus}_0_1" } @ids;
+                $one = $ids[0] if !defined $one && @ids == 1;
+                print "dd_${locus}_0_1\t$one\tdd_Smed_v4\tddv4_rename\n" if defined $one;
+            }
+        }' | sort -u >> "$AL/rules/ddv4_rename.txt"
 fi
 
 # Muenster contigs: mu_Smed_v1_11049_1_1 -> tr5_11049

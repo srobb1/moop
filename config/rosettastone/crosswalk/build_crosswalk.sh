@@ -31,6 +31,8 @@
 #      transcripts source (REFERENCE_TRANSCRIPT_SOURCES "ref=label ...", default <ref>_transcripts) and
 #      also gives a gene-to-gene row (that reference's gene, labelled with its hub).
 #   2. An alias maps wherever its accession maps within the same set; aliases of aliases too.
+#      (Used to work out the mappings; since crosswalk/2 the alias spellings are NOT written to map,
+#      see the alias table below.)
 #   3. Fallback (optional): listed IDs that 1-2 do not reach are taken from the fallback
 #      mapping onto the fallback hub, and from there on to the reference genes.
 #   4. Transfer hubs: each ID of a transfer-hub set inherits every mapping of the reference gene
@@ -39,7 +41,11 @@
 #   Every hub ID also maps to itself.
 #   5. unlinked: the sequences that map nowhere, with why and where they aligned, from step 04's
 #      <ref>_unlinked.txt next to each mappings file (skipped when absent). See README.
-# Output: the crosswalk/1 format (MOOP docs/CROSSWALK_FORMAT.md). Hub names must match MOOP's
+#   6. alias (crosswalk/2): every alias -> the primary id(s) it names (the id as written in the set's own
+#      FASTA, i.e. a map or unlinked accession), one row per member; aliases of aliases are followed to
+#      the primary id. kind = synonym (names one primary id) or group (names several: a locus or contig
+#      name), set by counting. rule = step 05's rule name(s). map and unlinked hold primary ids only.
+# Output: the crosswalk/2 format (MOOP docs/CROSSWALK_FORMAT.md). Hub names must match MOOP's
 # 'crosswalk' configuration. Needs bash, awk and sqlite3 >= 3.25. Builds next to the output and
 # moves it into place only when complete.
 set -euo pipefail
@@ -159,9 +165,9 @@ printf '%s\n' "${PROBES[@]}" | sed '/^$/d' > "$work/probes.tsv"
 # Alias lines: alias<TAB>accession<TAB>set[<TAB>type]; lines with fewer than 3 tab fields are
 # split on whitespace. Fields containing a space are skipped.
 awk -F'\t' -v OFS='\t' '/^alias[ \t]+accession/ {next}
-    NF < 3 { n = split($0, f, /[ \t]+/); if (n < 3) next; $0 = f[1] "\t" f[2] "\t" f[3] }
+    NF < 3 { n = split($0, f, /[ \t]+/); if (n < 3) next; $0 = f[1] "\t" f[2] "\t" f[3] "\t" (n >= 4 ? f[4] : "") }
     $1 ~ / / || $2 ~ / / || $3 ~ / / || $1 == "" || $2 == "" || $3 == "" {next}
-    {print $1, $2, $3}' "$ALIASES" > "$work/al.tsv"
+    {print $1, $2, $3, ($4 == "" ? "table" : $4)}' "$ALIASES" > "$work/al.tsv"
 : > "$work/pg.tsv"; : > "$work/bl.tsv"
 if [ -n "$FB_MAP" ]; then
     awk -F'\t' 'NF {print $1}' "$FB_IDS" > "$work/pg.tsv"
@@ -182,7 +188,7 @@ CREATE TEMP TABLE fm (run INT, gene_id TEXT, target_id TEXT, transcriptome TEXT,
 CREATE TEMP TABLE t2g (run INT, id TEXT, gene TEXT);
 CREATE TEMP TABLE th (hub TEXT);
 CREATE TEMP TABLE probes (sset TEXT);
-CREATE TEMP TABLE al (alias TEXT, acc TEXT, aset TEXT);
+CREATE TEMP TABLE al (alias TEXT, acc TEXT, aset TEXT, rule TEXT);
 CREATE TEMP TABLE pg (id TEXT);
 CREATE TEMP TABLE bl (id TEXT, ref_id TEXT, bset TEXT);
 CREATE TEMP TABLE ul (run INT, asm TEXT, sset TEXT, id TEXT, reason TEXT, seqid TEXT, s TEXT, e TEXT, strand TEXT);
@@ -223,6 +229,14 @@ SELECT f.run, r.hub, f.gene_id, i.hub, i.gene
 CREATE INDEX temp.rel_sid ON rel (sset, id);
 CREATE INDEX temp.rel_ref ON rel (run, refset, ref_id);
 CREATE INDEX temp.rel_id  ON rel (run, id);
+CREATE INDEX temp.al_alias ON al (aset, alias);
+
+-- primary ids (crosswalk/2): ids as written in each set's own FASTA, i.e. what aligned (step 1) or did not
+-- (step 04's unlinked); the fallback's ids are added below. An alias spelling that is not one of these is
+-- alias-only: it goes to the alias table, not to map or unlinked.
+CREATE TEMP TABLE prim (sset TEXT, id TEXT, UNIQUE (sset, id));
+INSERT OR IGNORE INTO prim SELECT sset, id FROM rel;
+INSERT OR IGNORE INTO prim SELECT sset, id FROM ul;
 
 -- 2a. an alias whose source is no set of this crosswalk can never resolve (e.g. Smed dd_Smed_v6 aliases while
 --     MOOP calls that set ddv6, live until 12-08): list them; the script stops below (fix ALIAS_SOURCE_RENAME)
@@ -246,6 +260,7 @@ SELECT DISTINCT r.run, b.id, b.ref_id, b.bset
   FROM refs r JOIN pg p JOIN bl b ON b.id = p.id
  WHERE NOT EXISTS (SELECT 1 FROM rel x WHERE x.run = r.run AND x.id = p.id);
 INSERT OR IGNORE INTO rel SELECT run, '${FB_HUB:-}', ref_id, bset, id FROM hits;
+INSERT OR IGNORE INTO prim SELECT bset, id FROM hits;
 -- ...and on to the reference genes that fallback-hub ID maps to (not through probe sets).
 -- Repeated so a listed ID that itself only maps via the fallback passes its genes on.
 CREATE TEMP VIEW backmap AS
@@ -293,21 +308,27 @@ SELECT thub, tid, tid, thub FROM pick
 UNION
 SELECT x.refset, x.ref_id, x.ref_id, x.refset FROM rel x JOIN th ON th.hub = x.refset;
 
--- crosswalk/1 tables (docs/CROSSWALK_FORMAT.md)
+-- alias-only spellings (an alias that is no primary id of its set): kept out of map and unlinked
+CREATE TEMP TABLE aonly (aset TEXT, alias TEXT, UNIQUE (aset, alias));
+INSERT OR IGNORE INTO aonly SELECT aset, alias FROM al a
+ WHERE NOT EXISTS (SELECT 1 FROM prim p WHERE p.sset = a.aset AND p.id = a.alias);
+
+-- crosswalk/2 tables (docs/CROSSWALK_FORMAT.md)
 CREATE TABLE map (accession TEXT NOT NULL, accession_lc TEXT NOT NULL, source TEXT NOT NULL,
                   ref_id TEXT NOT NULL, hub TEXT NOT NULL);
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
 INSERT INTO map (accession, accession_lc, source, ref_id, hub)
-SELECT seq_id, lower(seq_id), source, ref_id, hub FROM outrows
+SELECT seq_id, lower(seq_id), source, ref_id, hub FROM outrows o
  WHERE ref_id <> 'NA' AND coalesce(seq_id, '') <> '' AND coalesce(ref_id, '') <> ''
    AND coalesce(source, '') <> ''
+   AND NOT EXISTS (SELECT 1 FROM aonly a WHERE a.aset = o.source AND a.alias = o.seq_id)
  ORDER BY hub, ref_id, source, seq_id;
 CREATE INDEX m_acc ON map (accession_lc);
 CREATE INDEX m_ref ON map (ref_id, hub);
 
 -- unlinked: sequences of the mapped sets that reach no gene, with why and where they aligned
 -- (step 04's <ref>_unlinked.txt). Sources are named as in map (a reference's own transcripts and
--- genes get their map labels); aliases inherit their accession's row. One row per source + ID:
+-- genes get their map labels); primary ids only (an alias reaches its row through the alias table). One row per source + ID:
 -- the reason closest to a link, then the first reference. IDs in map under that source are left out.
 CREATE TEMP TABLE u0 AS
 SELECT u.run, u.asm,
@@ -320,12 +341,6 @@ SELECT u.run, u.asm,
          ON i.id = u.id
        LEFT JOIN (SELECT name, max(tx) AS tx FROM refs GROUP BY name) r ON r.name = u.sset;
 CREATE INDEX temp.u0_sid ON u0 (source, id);
-CREATE TEMP VIEW ualias AS
-SELECT u.run, u.asm, u.source, a.alias, u.reason, u.seqid, u.s, u.e, u.strand
-  FROM al a JOIN u0 u ON u.source = a.aset AND u.id = a.acc
- WHERE NOT EXISTS (SELECT 1 FROM u0 x WHERE x.source = a.aset AND x.id = a.alias);
-INSERT INTO u0 SELECT * FROM ualias;
-INSERT INTO u0 SELECT * FROM ualias;
 CREATE TABLE unlinked (accession TEXT NOT NULL, accession_lc TEXT NOT NULL, source TEXT NOT NULL,
                        reason TEXT NOT NULL, assembly TEXT, seqid TEXT, start INTEGER, "end" INTEGER,
                        strand TEXT);
@@ -341,9 +356,52 @@ SELECT id, lower(id), source, reason, CASE WHEN seqid IS NULL THEN NULL ELSE nul
  WHERE k = 1
  ORDER BY source, id;
 CREATE INDEX u_acc ON unlinked (accession_lc, source);
+
+-- 6. alias: each alias -> the primary id(s) it names. An alias whose accession is itself alias-only is
+--    followed on (aliases of aliases, e.g. NCBI protein -> nucleotide without version -> with version).
+CREATE TEMP TABLE ar (alias TEXT, acc TEXT, aset TEXT, rule TEXT, UNIQUE (alias, acc, aset, rule));
+INSERT OR IGNORE INTO ar SELECT alias, acc, aset, rule FROM al a
+ WHERE EXISTS (SELECT 1 FROM aonly o WHERE o.aset = a.aset AND o.alias = a.alias);
+CREATE TEMP VIEW archain AS
+SELECT r.alias, a.acc, r.aset, r.rule FROM ar r
+  JOIN aonly o ON o.aset = r.aset AND o.alias = r.acc
+  JOIN al a ON a.aset = r.aset AND a.alias = r.acc;
+INSERT OR IGNORE INTO ar SELECT * FROM archain;
+INSERT OR IGNORE INTO ar SELECT * FROM archain;
+INSERT OR IGNORE INTO ar SELECT * FROM archain;
+-- keep the rows that end on an id the site can show: a map or unlinked accession of the same source
+CREATE TEMP TABLE shown (source TEXT, acc TEXT, UNIQUE (source, acc));
+INSERT OR IGNORE INTO shown SELECT source, accession FROM map;
+INSERT OR IGNORE INTO shown SELECT source, accession FROM unlinked;
+CREATE TEMP TABLE af AS
+SELECT alias, acc, aset, group_concat(rule, ',') AS rule
+  FROM (SELECT DISTINCT r.alias, r.acc, r.aset, r.rule FROM ar r
+         WHERE EXISTS (SELECT 1 FROM shown s WHERE s.source = r.aset AND s.acc = r.acc)
+         ORDER BY r.rule)
+ GROUP BY alias, acc, aset;
+CREATE TEMP TABLE an (lc TEXT, aset TEXT, k INT, PRIMARY KEY (lc, aset));
+INSERT INTO an SELECT lower(alias), aset, COUNT(DISTINCT acc) FROM af GROUP BY lower(alias), aset;
+CREATE TABLE alias (alias TEXT NOT NULL, alias_lc TEXT NOT NULL, accession TEXT NOT NULL,
+                    source TEXT NOT NULL, kind TEXT NOT NULL, rule TEXT);
+INSERT INTO alias (alias, alias_lc, accession, source, kind, rule)
+SELECT f.alias, lower(f.alias), f.acc, f.aset,
+       CASE WHEN n.k = 1 THEN 'synonym' ELSE 'group' END, f.rule
+  FROM af f JOIN an n ON n.lc = lower(f.alias) AND n.aset = f.aset
+ ORDER BY f.aset, lower(f.alias), f.acc;
+CREATE INDEX a_alias ON alias (alias_lc);
+CREATE INDEX a_acc ON alias (accession, source);
+-- report: alias lines that were dropped (their id is a primary id itself, or they name nothing shown)
+.output '$work/alias_dropped.tsv'
+SELECT 'alias is a primary id', aset, COUNT(*) FROM al a
+ WHERE NOT EXISTS (SELECT 1 FROM aonly o WHERE o.aset = a.aset AND o.alias = a.alias) GROUP BY aset
+UNION ALL
+SELECT 'names no mapped/unlinked id', aset, COUNT(*)
+  FROM (SELECT aset, alias FROM ar EXCEPT SELECT aset, alias FROM af) GROUP BY aset
+ ORDER BY 1, 2;
+.output stdout
 ANALYZE;
 INSERT INTO meta (key, value) VALUES
-  ('format', 'crosswalk/1'),
+  ('format', 'crosswalk/2'),
   ('organism', '$org'),
   ('built_at', strftime('%Y-%m-%dT%H:%M:%S', 'now') || '+00:00'),
   ('hubs', (SELECT '{' || group_concat('"' || hub || '":' || n, ',') || '}'
@@ -352,8 +410,14 @@ INSERT INTO meta (key, value) VALUES
   ('accessions', (SELECT COUNT(DISTINCT accession_lc) FROM map)),
   ('genes', (SELECT COUNT(DISTINCT ref_id) FROM map)),
   ('sources', (SELECT COUNT(DISTINCT source) FROM map)),
-  ('unlinked', (SELECT COUNT(*) FROM unlinked));
+  ('unlinked', (SELECT COUNT(*) FROM unlinked)),
+  ('aliases', (SELECT COUNT(DISTINCT alias_lc || char(9) || source) FROM alias)),
+  ('alias_groups', (SELECT COUNT(DISTINCT alias_lc || char(9) || source) FROM alias WHERE kind = 'group'));
 SQL
+if [ -s "$work/alias_dropped.tsv" ]; then
+    echo "alias lines not in the alias table (count per source):"
+    sed 's/^/    /; s/\t/: /; s/\t/ /' "$work/alias_dropped.tsv"
+fi
 if [ -s "$work/alias_unknown.tsv" ]; then
     die "alias sources that are no set of this crosswalk (none of their aliases can resolve; rename them with ALIAS_SOURCE_RENAME old=new):
 $(sed 's/^/    /; s/\t/: /; s/$/ aliases/' "$work/alias_unknown.tsv")"
@@ -387,7 +451,7 @@ fi
 chmod 664 "$tmp"
 mv "$tmp" "$out"
 trap 'rm -rf "$work"' EXIT
-sqlite3 "$out" "SELECT key || ': ' || value FROM meta WHERE key IN ('hubs','rows','accessions','genes','sources','unlinked');"
+sqlite3 "$out" "SELECT key || ': ' || value FROM meta WHERE key IN ('format','hubs','rows','accessions','genes','sources','unlinked','aliases','alias_groups');"
 echo "wrote $out"
 
 # MOOP mode: also put it where copy2moop ships it, the organism's build folder ($SPECIES_DIR/crosswalk.sqlite
