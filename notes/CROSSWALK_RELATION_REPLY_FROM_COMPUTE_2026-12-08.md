@@ -1,7 +1,7 @@
 # Crosswalk relations + whole-set files -- reply from compute, for web (2026-12-08)
 
 Answers `CROSSWALK_RELATION_COLUMN_FROM_WEB_2026-12-08.md` and `ROSETTA_WHOLE_SET_FILES_FROM_WEB_2026-12-07.md`.
-Status: PROPOSAL. Nothing is rebuilt yet; the alias rule change in section 3 waits for Sofia's OK.
+Status: PROPOSAL. Nothing is rebuilt yet. Section 3 fixes OK by Sofia (12-08).
 
 ## 1. We already know every relation -- the build flattens it
 RosettaStone step 05 writes `aliases/aliases.txt` (alias, accession, source, rule). There, the accession is the id as
@@ -60,10 +60,32 @@ transcript reaches in the live crosswalk):
 turns *every* `dd_Smed_v4_N_x_y` into `dd_N_0_1`. So `dd_19032_0_1` currently also reaches the other 3 genes of
 locus 19032. Across the set, **266 loci** have a transcript that shares no gene with `_0_1` and is still reached
 through `dd_N_0_1`.
-Proposed fix (needs Sofia's OK): `dd_N_0_1` -> `dd_Smed_v4_N_0_1` only. For the 776 loci that have no `_0_1`
+Fix (Sofia OK 12-08): `dd_N_0_1` -> `dd_Smed_v4_N_0_1` only. For the 776 loci that have no `_0_1`
 transcript: 474 have a single transcript, so `dd_N_0_1` -> that one (unambiguous); the other 302 get no `dd_N_0_1`
-alias (an id that would hit several transcripts of a mixed locus is worse than no match). The same check will be run
-on `dd_Smed_v6` truncate and mu `tr5_N` before the rebuild.
+alias (an id that would hit several transcripts of a mixed locus is worse than no match).
+
+**Every other grouping alias, same check** (aliases naming 2+ ids; "separate genes" = the ids fall into groups that
+share no S3h1 gene; live crosswalk, 2026-12-08):
+
+| alias | source | aliases with 2+ ids on h1 | on separate genes | what it is |
+|---|---|---|---|---|
+| `dd_N` (truncate) | dd_Smed_v4 | 2,844 | 278 (10%) | locus name -> group |
+| `dd_N_0_1` (ddv4_rename) | dd_Smed_v4 | 2,844 | 278 (10%) | meant as ONE transcript -> **bug, fixed above** |
+| `dd_Smed_v6_N_0` (truncate) | dd_Smed_v6 | 2,744 | 219 (8%) | locus name (PlanMine form) -> group |
+| `tr5_N` (rename) | mu_Smed_v1 | 1,704 | 162 (10%) | locus name; e.g. tr5_1030 = 10 transcripts on 4 genes -> group |
+| `SMU…` | dd_Smed_v4 | 3,509 | 334 (10%) | published SMU table itself lists several contigs (SMU15000562 = 3457_0_1 + 3457_0_4, two genes) -> group, kept as published |
+| `SMED_N_V2` (rename) | GPL14150_gene_models | 416 | 37 (9%) | gene-model name over its `_1` / `_1r` models -> group |
+| probe contig names (truncate) | GPL10652 / GPL15192 / GPL14150 | 14,303 / 4,360 / 347 | 45 / 4 / 4 (<1%) | contig over its probes -> group |
+
+So `dd_N_0_1` is the only rule that claims a single transcript but acts as a locus. The rest are locus- or
+contig-level by design: correct as groups, and 8-10% of the locus names span more than one gene. Web: show a group
+as "locus dd_19032: 9 transcripts on 4 genes", not as a translation to one gene.
+
+**Second bug (dd_Smed_v6 short names are dead on the site)**: in MOOP the dd_v6 transcriptome is gene set `ddv6`, so
+the crosswalk source is `ddv6`, but the alias rule labels its 41,745 aliases `dd_Smed_v6`. None of them reached
+crosswalk.sqlite (`dd_Smed_v6_1000_0` finds nothing today; `dd_Smed_v6_1000_0_1` works). Fix: rename the alias
+source to the MOOP gene set name (`ALIAS_SOURCE_RENAME="... dd_Smed_v6=ddv6"`) and have the build fail when an alias
+source matches no crosswalk source. (Also 6 NCBI protein alias lines carry the rule name in the source column; same check catches them.)
 
 ## 4. Whole-set files (12-07 note)
 - File name `<gene_set>.rosetta_stone.tsv` in the hub's gene-set folder: OK. Columns as you proposed.
@@ -80,6 +102,6 @@ Entosphenus must list the 4 names, each with its own `gene_set` + `assembly`. If
 hub name == gene set name, please say.
 
 ## When
-Order: Sofia OKs section 3 -> compute changes alias rules + `build_crosswalk.sh` (crosswalk/2) + whole-set files ->
+Order: compute changes alias rules + `build_crosswalk.sh` (crosswalk/2) + whole-set files ->
 rebuild all crosswalks (Smed is the big one) -> ship with copy2moop. Web: please accept both crosswalk/1 and /2 until
 every organism is rebuilt. Vocabulary (`synonym` / `group`) OK with you?
