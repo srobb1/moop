@@ -1,0 +1,62 @@
+organism	source	label	ids	note
+Schmidtea_mediterranea	schMedS3h1_WBPS19	Rink lab, H1 gene models (schMedS3 h1, WormBase ParaSite)		
+Schmidtea_mediterranea	schMedS3h1_WBPS19_transcripts	Rink lab, H1 transcript models (schMedS3 h1, WormBase ParaSite)		
+Schmidtea_mediterranea	schMedS3h2_WBPS19	Rink lab, H2 gene models (schMedS3 h2, WormBase ParaSite)		
+Schmidtea_mediterranea	schMedS3h2_WBPS19_transcripts	Rink lab, H2 transcript models (schMedS3 h2, WormBase ParaSite)		
+Schmidtea_mediterranea	schMedA2h1_orig	schMedA2 h1 transcript models (GCA_057920485.1)		
+Schmidtea_mediterranea	schMedA2h2_orig	schMedA2 h2 transcript models (GCA_057920495.1)		
+Schmidtea_mediterranea	smed_20140614	Sánchez Alvarado lab, smed_20140614 (SMED3), 2014	transcripts	hub whose ids are SMED3 transcripts (feature_type transcript in organism.sqlite) -- not genes
+Schmidtea_mediterranea	ddv6	Rink lab, Dresden v6 (PlanMine)		
+Schmidtea_mediterranea	dd_Smed_v4	Rink lab, Dresden v4 (PlanMine)		
+Schmidtea_mediterranea	dd_Smes_v1	Rink lab, SMES v1 (PlanMine)		
+Schmidtea_mediterranea	dd_Smes_v2	Rink lab, SMES v2 transcripts (PlanMine)		
+Schmidtea_mediterranea	PRJNA12585.WBPS16	Asexual genome transcript models, mk4 (WormBase ParaSite WBPS16)		
+Schmidtea_mediterranea	ox_Smed_v2	Aboobaker lab, Kao et al. v5, 2013 (PlanMine)		
+Schmidtea_mediterranea	mu_Smed_v1	Bartscherer lab, Sandmann et al., 2011 (PlanMine)		
+Schmidtea_mediterranea	uc_Smed_v2	Newmark lab, Rouhana et al., 2012 (PlanMine)		
+Schmidtea_mediterranea	newmark_ests	Newmark lab ESTs, Rouhana et al., 2012		
+Schmidtea_mediterranea	GPL10652	Newmark lab, NimbleGen 385k array, 2010		
+Schmidtea_mediterranea	GPL15192	Newmark lab, Smed1 CombiMatrix array, Forsthoefel et al., 2012		
+Schmidtea_mediterranea	GPL15193	Newmark lab, Smed2 CombiMatrix array, Forsthoefel et al., 2012		
+Schmidtea_mediterranea	SmedAsxl_pearson_GAKN01	Pearson lab, Currie et al., 2013 (GAKN01)		
+Schmidtea_mediterranea	to_Smed_v2	Pearson lab, Labbé et al., 2012 (PlanMine)		
+Schmidtea_mediterranea	be_Smed_v2	Rajewsky lab, Adamidi et al., 2011 (PlanMine)		
+Schmidtea_mediterranea	bo_Smed_v1	Reddien lab, Srivastava et al., 2014 (PlanMine)		
+Schmidtea_mediterranea	GPL14150	Reddien lab, microarray, Wenemoser et al., 2012		
+Schmidtea_mediterranea	GPL14150_gene_models	Reddien lab, gene models, Wenemoser et al., 2012		
+Schmidtea_mediterranea	SmedAsxl_ww_GCZZ01	Sánchez Alvarado lab, asexual transcriptome GCZZ01, 2015		
+Schmidtea_mediterranea	SmedSxl_ww_GDAG01	Sánchez Alvarado lab, sexual transcriptome GDAG01, 2015		
+Schmidtea_mediterranea	SmedSxl_ww_GDAG01.fsa_nt	Sánchez Alvarado lab, sexual transcriptome GDAG01 (fsa_nt), 2015		configured on web but 0 rows in the shipped file
+Schmidtea_mediterranea	SMU	Sánchez Alvarado lab, unigenes, 2015		configured on web but 0 rows in the shipped file
+Schmidtea_mediterranea	GPL18465	Sánchez Alvarado lab, Agilent smed_v2 array, 2014		
+Schmidtea_mediterranea	ka_Smed_v1	Sánchez Alvarado lab, PRJNA215411, 2013 (PlanMine)		
+Schmidtea_mediterranea	smed_ncbi_20240424	NCBI Nucleotide, S. mediterranea (2024-04-24)		
+Schmidtea_mediterranea	ncbi_smed_ests	NCBI S. mediterranea ESTs		configured on web but 0 rows in the shipped file
+Danio_rerio	RS_2025_04	RefSeq RS_2025_04		
+Danio_rerio	RS_2025_04_transcripts	RefSeq RS_2025_04, transcripts		
+Danio_rerio	20260404	Ensembl 2026-04-04 transcripts		
+Nematostella_vectensis	RS_101	RefSeq RS_101		
+Nematostella_vectensis	RS_101_transcripts	RefSeq RS_101, transcripts		
+Nematostella_vectensis	NV2	NV2 transcript models		
+Nematostella_vectensis	jgi_nemve1_v1	JGI Nemve1 v1.0 gene models (Putnam et al. 2007)	other	several names per JGI model: GenBank protein (EDO...), JGI protein (jgi|..., JGI_...), model names (v1g..., e_gw..., fgenesh..., estExt..., NEMVEDRAFT...)
+Petromyzon_marinus	RS_2025_08	RefSeq RS_2025_08		
+Petromyzon_marinus	RS_2025_08_transcripts	RefSeq RS_2025_08, transcripts		
+Petromyzon_marinus	PM2023_newmodels-2023Nov	PM2023 new transcript models (Nov 2023)		
+Notamacropus_eugenii	T2T_SIMR_ANNOT_geneset	T2T SIMR annotation		
+Notamacropus_eugenii	T2T_SIMR_ANNOT_geneset_transcripts	T2T SIMR annotation, transcripts		
+Notamacropus_eugenii	T2T_helixer	Helixer transcript models (Tammar female v7)		
+Entosphenus_tridentatus	GCA_014621495.2_HELIXER_2026	Helixer gene models, 2026 (ETRf_v1 female)		
+Entosphenus_tridentatus	GCA_014621495.2_HELIXER_2026_transcripts	Helixer transcript models, 2026 (ETRf_v1 female)		
+Entosphenus_tridentatus	GCA_014621495.2_MAKER_2020	MAKER transcript models, 2020 (ETRf_v1 female)		
+Entosphenus_tridentatus	GCA_014656915.2_HELIXER_2026	Helixer transcript models, 2026 (ETRm_v1 male)		
+Entosphenus_tridentatus	GCA_014656915.2_MAKER_2020	MAKER transcript models, 2020 (ETRm_v1 male)		
+Lampetra_richardsoni	HELIXER_2026	Helixer gene models, 2026		
+Lampetra_richardsoni	HELIXER_2026_transcripts	Helixer transcript models, 2026		
+Lampetra_richardsoni	MAKER_2020	MAKER transcript models, 2020		
+Bradypodion_pumilum	HELIXER_2024	Helixer gene models, 2024		
+Bradypodion_pumilum	HELIXER_2024_transcripts	Helixer transcript models, 2024		
+Bradypodion_pumilum	TAFT_2026-06	Taft transcript models (June 2026)		
+Bradypodion_ventrale	HELIXER_2024	Helixer gene models, 2024		
+Bradypodion_ventrale	HELIXER_2024_transcripts	Helixer transcript models, 2024		
+Furcifer_pardalis	HELIXER_2024	Helixer gene models, 2024		
+Furcifer_pardalis	HELIXER_2024_transcripts	Helixer transcript models, 2024		
