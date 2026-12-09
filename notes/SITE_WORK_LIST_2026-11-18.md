@@ -810,3 +810,7 @@ Planosphere
       (2) add version + date-released to CITATION.cff (it has neither now), committed before the tag; (3) GitHub -> Releases ->
       new release with a new tag (v1.0.0 already exists, from an older commit); (4) copy the DOI Zenodo makes into
       CITATION.cff, README and the About page. Optional: a .zenodo.json for authors/description. **S**
+- [ ] **PARKED (Sofia 12-09): non-coding genes (lncRNA, pseudogenes, tRNA/rRNA).** Wanted, not now. Only in the
+      genome browser today; visitors search for them (2 LOC misses, both non-coding). Options + counts:
+      notes/NONCODING_GENES_2026-12-09.md (1: search fallback to the genome browser, web only; 2: load lncRNA +
+      pseudogenes with compute, after the ID clean-up). **M/L, TALK**
