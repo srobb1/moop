@@ -5,7 +5,7 @@
 #
 # Reads  $OUT_DIR/alignments/<ref>/<set>.sam (step 02, whole transcripts, primary alignment each)
 #        $OUT_DIR/probe_alignments/<ref>/<set>.psl (step 02a, every pblat hit >= 95% identity)
-# Writes $OUT_DIR/tracks/<Org>/<assembly>/<ref gene set>/gff/rosettastone/<set>.gff3.gz (+ .tbi)
+# Writes $OUT_DIR/tracks/<Org>/<assembly>/<ref gene set>/gff/rosettastone/<set>.gff3.gz (+ .tbi, or .csi when a sequence is over 512 Mb)
 #          -- the tracks server's own layout, so the whole folder is copied over as is
 #        $OUT_DIR/tracks/<Org>.<assembly>.track_sheet_rows.tsv  one row per track, sheet columns
 #        $OUT_DIR/tracks/COPY_TO_TRACKS_SERVER.txt              the rsync command
@@ -50,14 +50,20 @@ track() {
     local in=$1 kind=$2 set=$3 asm=$4 gs=$5 dir=$6
     local out=$dir/$set.gff3.gz rows=$T/$ORG.$asm.track_sheet_rows.tsv.tmp rel summary name
     mkdir -p "$dir"
-    if ! uptodate "$out" "$in" "$CONV" || [ ! -s "$out.tbi" ]; then
+    if ! uptodate "$out" "$in" "$CONV" || { [ ! -s "$out.tbi" ] && [ ! -s "$out.csi" ]; }; then
         log "$asm/$gs $set: track"
         python3 "$CONV" "--$kind" "$in" --set "$set" > "$dir/$set.tmp.gff3"
         { grep '^#' "$dir/$set.tmp.gff3"; grep -v '^#' "$dir/$set.tmp.gff3" | LC_ALL=C sort -t$'\t' -k1,1 -k4,4n -s; } \
             | bgzip -c > "$dir/$set.tmp.gff3.gz"
         rm -f "$dir/$set.tmp.gff3"
-        tabix -f -p gff "$dir/$set.tmp.gff3.gz"
-        mv -f "$dir/$set.tmp.gff3.gz.tbi" "$out.tbi"
+        # .tbi holds positions up to 2^29 (512 Mb); a longer sequence (tammar chr1, 758 Mb) needs a CSI index
+        if tabix -f -p gff "$dir/$set.tmp.gff3.gz" 2>/dev/null; then
+            mv -f "$dir/$set.tmp.gff3.gz.tbi" "$out.tbi"; rm -f "$out.csi"
+        else
+            log "$asm/$gs $set: a sequence is longer than a .tbi index allows; writing a .csi index"
+            tabix -f -C -p gff "$dir/$set.tmp.gff3.gz" || die "tabix -C failed on $dir/$set.tmp.gff3.gz"
+            mv -f "$dir/$set.tmp.gff3.gz.csi" "$out.csi"; rm -f "$out.tbi"
+        fi
         finish "$dir/$set.tmp.gff3.gz" "$out"
     fi
     rel=$ORG/$asm/$gs/gff/rosettastone/$set.gff3.gz

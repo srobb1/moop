@@ -32,3 +32,5 @@ SmedSxl_ww_GDAG01	Sánchez Alvarado lab, sexual transcriptome GDAG01, 2015
 GPL18465	Sánchez Alvarado lab, Agilent smed_v2 array, 2014	probes
 ka_Smed_v1	Sánchez Alvarado lab, PRJNA215411, 2013 (PlanMine)	
 smed_ncbi_20240424	NCBI Nucleotide, S. mediterranea (2024-04-24)	
+SMU	Sánchez Alvarado lab, SMU unigenes, 2015	
+smed_ncbi_protein_20240424	NCBI Protein, S. mediterranea (2024-04-24)	proteins

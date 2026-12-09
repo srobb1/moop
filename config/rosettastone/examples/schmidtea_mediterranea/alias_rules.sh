@@ -104,3 +104,9 @@ smed_ncbi_prot() {   # smed_ncbi_prot SUFFIX TYPE
 }
 if rule ncbi_prot "${NCBIPROT_TO_NCBINUCL:-}"; then smed_ncbi_prot "" ncbi_prot >> "$AL/rules/ncbi_prot.txt"; fi
 if rule ncbi_prot_dot1 "${NCBIPROT_TO_NCBINUCL:-}"; then smed_ncbi_prot ".1" ncbi_prot_add_dot1 >> "$AL/rules/ncbi_prot_dot1.txt"; fi
+
+# GenBank protein accessions without the version: AAD28718 = AAD28718.2 (source smed_ncbi_protein_20240424, their CDS
+# fetched from NCBI, 2026-12-08; NCBI_PROTEIN_CDS in the config)
+if rule ncbi_protein_no_version "${NCBI_PROTEIN_CDS:-}"; then
+    heads | perl -ne 'print "$1\t$1.$2\tsmed_ncbi_protein_20240424\tno_version\n" if /^>(\S+?)\.(\d+)\s/' | sort -u >> "$AL/rules/ncbi_protein_no_version.txt"
+fi
