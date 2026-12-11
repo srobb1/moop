@@ -71,6 +71,9 @@ CROSSWALK_OUT=             # empty = $OUT_DIR/crosswalk/crosswalk.sqlite
 # (examples/schmidtea_mediterranea/ambiguous_ids.json).
 CROSSWALK_SOURCES=
 CROSSWALK_AMBIGUOUS_IDS=
+# CROSSWALK_POST_BUILD: optional command run on the new crosswalk.sqlite (given as its last argument) before the
+# name check, for an organism's own extra tables. Danio: perl .../danio_extra/add_zfin_mismatch_table.pl ... (zfin_mismatch).
+CROSSWALK_POST_BUILD=
 # Mapped sets to publish as hubs of their own, besides the references. Each ID inherits the
 # mappings of the reference gene it overlaps best (one per reference; ties all kept). Use it
 # for an older gene set that people still cite.

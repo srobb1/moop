@@ -65,7 +65,7 @@ cp rosettastone.conf.example rosettastone.conf       # set SPECIES_DIR, REFERENC
 Other species from the same config, overriding keys from the environment:
 
 ```bash
-SPECIES_DIR=$GENOMES/Danio_rerio REFERENCE_GENESETS=RS_2025_04 ./submit_slurm.sh -c rosettastone.conf
+SPECIES_DIR=$GENOMES/Danio_rerio REFERENCE_GENESETS=RS_2026_07 ./submit_slurm.sh -c rosettastone.conf
 ```
 
 `submit_slurm.sh` submits three jobs: step 01; an array with one task per set (steps 02, 02a

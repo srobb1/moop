@@ -49,6 +49,8 @@
 #      transcripts source, label) and, when given, meta 'ambiguous_ids': crosswalk/write_crosswalk_meta.py,
 #      from the config keys CROSSWALK_SOURCES (source<TAB>label<TAB>[ids] file) and CROSSWALK_AMBIGUOUS_IDS
 #      (JSON file), the probe sets and REFERENCE_TRANSCRIPT_SOURCES.
+#   8. CROSSWALK_POST_BUILD (optional config key): a command run with the new sqlite as last argument, for an
+#      organism's own extra tables (Danio: zfin_mismatch, rosettastone/danio_extra/add_zfin_mismatch_table.pl).
 # Output: the crosswalk/2 format (MOOP docs/CROSSWALK_FORMAT.md). Hub names must match MOOP's
 # 'crosswalk' configuration. Needs bash, awk and sqlite3 >= 3.25. Builds next to the output and
 # moves it into place only when complete.
@@ -450,6 +452,15 @@ for x in "${REFS[@]}"; do
 done
 python3 "$RS_HOME/crosswalk/write_crosswalk_meta.py" "$tmp" "${meta_args[@]}" \
     || die "could not write meta 'sources' (see above)"
+
+# 8. CROSSWALK_POST_BUILD (optional): an organism's own extra table(s), e.g. Danio's zfin_mismatch. The command
+#    gets the new sqlite as its last argument and runs before the name check, so a failure keeps the old file.
+if [ -n "${CROSSWALK_POST_BUILD:-}" ]; then
+    echo "post-build: $CROSSWALK_POST_BUILD"
+    bash -c "$CROSSWALK_POST_BUILD \"\$1\"" _ "$tmp" || die "CROSSWALK_POST_BUILD failed (see above)"
+    check=$(sqlite3 "$tmp" 'PRAGMA integrity_check;')
+    [ "$check" = "ok" ] || die "integrity check after CROSSWALK_POST_BUILD failed: $check"
+fi
 
 if [ -n "$TSVDIR" ]; then
     mkdir -p "$TSVDIR"
